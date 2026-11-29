@@ -62,10 +62,12 @@
     </nav>
     <div class="topbar-right">
       <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle dark/light mode" id="theme-btn">🌙</button>
-      <div class="user-badge">
+      <button type="button" class="user-badge user-badge-btn" onclick="openProfileModal()" title="Edit your profile & saved name">
+        <span>👤</span>
         <span id="user-display-name">User</span>
         <span id="user-role-badge" class="role-badge">CASHIER</span>
-      </div>
+        <span class="profile-edit-hint">✏️</span>
+      </button>
       <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
     </div>
   </header>
@@ -127,7 +129,7 @@
             <input type="text" id="coupon-input" placeholder="Enter coupon code (e.g. SAVE10)" 
                    oninput="this.value=this.value.toUpperCase()" />
             <button class="btn btn-secondary btn-sm" onclick="applyCoupon()">Apply</button>
-            <button class="btn btn-icon btn-sm" onclick="removeCoupon()" id="remove-coupon-btn" class="hidden" title="Remove coupon">✕</button>
+            <button class="btn btn-icon btn-sm" onclick="removeCoupon()" id="remove-coupon-btn" style="display:none" title="Remove coupon">✕</button>
           </div>
           <div id="coupon-status" class="coupon-status"></div>
         </div>
@@ -169,19 +171,23 @@
   </main>
 
   <!-- ═══ TAB: BILL HISTORY ═══ -->
-  <main id="tab-history" class="tab-content hidden">
+  <main id="tab-history" class="tab-content">
     <div class="tab-toolbar">
       <h2>📋 Bill History</h2>
-      <input type="text" id="history-search" placeholder="Search invoice, cashier…"
-             oninput="debounceHistorySearch()" class="toolbar-search" />
+      <div class="toolbar-actions">
+        <input type="text" id="history-search" placeholder="Search invoice, cashier…"
+               oninput="debounceHistorySearch()" class="toolbar-search" />
+        <button class="btn btn-secondary btn-sm" onclick="loadOrders(document.getElementById('history-search').value.trim())">🔄 Refresh</button>
+      </div>
     </div>
+    <div id="orders-summary-bar" class="orders-summary-bar hidden"></div>
     <div id="orders-table-wrap" class="table-wrap">
       <div class="loading-spinner"><div class="spinner"></div><p>Loading orders…</p></div>
     </div>
   </main>
 
   <!-- ═══ TAB: PRODUCTS (Admin) ═══ -->
-  <main id="tab-products" class="tab-content hidden">
+  <main id="tab-products" class="tab-content">
     <div class="tab-toolbar">
       <h2>📦 Product Management</h2>
       <div class="toolbar-actions">
@@ -196,7 +202,7 @@
   </main>
 
   <!-- ═══ TAB: ANALYTICS (Admin) ═══ -->
-  <main id="tab-analytics" class="tab-content hidden">
+  <main id="tab-analytics" class="tab-content">
     <div class="tab-toolbar">
       <h2>📊 Sales Analytics Dashboard</h2>
       <button class="btn btn-secondary btn-sm" onclick="loadAnalytics()">🔄 Refresh</button>
@@ -390,6 +396,47 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('restock-modal')">Cancel</button>
       <button class="btn btn-primary" onclick="confirmRestock()">✅ Restock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal (Admin & Cashier) -->
+<div id="profile-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h3 id="profile-modal-title">👤 My Profile</h3>
+      <button class="modal-close" onclick="closeModal('profile-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="profile-form" onsubmit="saveProfile(event)" autocomplete="off">
+        <div class="profile-meta">
+          <div>
+            <small class="text-muted">Username</small>
+            <div id="profile-username" class="text-bold">—</div>
+          </div>
+          <span id="profile-role" class="role-badge">CASHIER</span>
+        </div>
+        <div class="form-group" style="margin-top:.9rem">
+          <label for="profile-display-name">Your Display Name *</label>
+          <input type="text" id="profile-display-name" required minlength="2" maxlength="60"
+                 placeholder="Enter your name (shown on bills)" />
+          <small class="text-muted">Saved permanently to your account and printed on receipts.</small>
+        </div>
+        <hr class="profile-divider" />
+        <div class="form-group">
+          <label for="profile-current-password">Current Password <small class="text-muted">(only to change password)</small></label>
+          <input type="password" id="profile-current-password" placeholder="Leave blank to keep password" />
+        </div>
+        <div class="form-group" style="margin-top:.7rem">
+          <label for="profile-new-password">New Password <small class="text-muted">(optional)</small></label>
+          <input type="password" id="profile-new-password" minlength="4" placeholder="Min 4 characters" />
+        </div>
+        <div id="profile-form-error" class="error-msg hidden" style="margin-top:.8rem"></div>
+        <div class="modal-footer" style="padding:1rem 0 0; border-top:none">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('profile-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="profile-save-btn">💾 Save Profile</button>
+        </div>
+      </form>
     </div>
   </div>
 </div>

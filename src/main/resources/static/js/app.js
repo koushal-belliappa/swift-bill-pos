@@ -59,6 +59,7 @@ async function handleLogin(e) {
       password: document.getElementById('login-password').value,
     });
     State.user = data;
+    sessionStorage.setItem('swiftbill_user', JSON.stringify(data));
     showApp();
   } catch (err) {
     errEl.textContent = err.message;
@@ -80,6 +81,7 @@ function showApp() {
     el.classList.toggle('hidden', !isAdmin);
   });
 
+  switchTab('pos');
   loadCategories();
   loadProducts('', '');
 }
@@ -87,11 +89,60 @@ function showApp() {
 function logout() {
   State.user = null; State.cart = []; State.heldCarts = [];
   State.appliedCoupon = null; State.lastOrder = null;
+  sessionStorage.removeItem('swiftbill_user');
   document.getElementById('app').classList.add('hidden');
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('login-username').value = '';
   document.getElementById('login-password').value = '';
   renderCart();
+}
+
+function openProfileModal() {
+  if (!State.user) return;
+  setText('profile-username', State.user.username);
+  setText('profile-role', State.user.role);
+  setValue('profile-display-name', State.user.displayName || '');
+  setValue('profile-current-password', '');
+  setValue('profile-new-password', '');
+  hideEl('profile-form-error');
+  openModal('profile-modal');
+  setTimeout(() => document.getElementById('profile-display-name')?.focus(), 50);
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  if (!State.user) return;
+  const btn = document.getElementById('profile-save-btn');
+  hideEl('profile-form-error');
+
+  const displayName     = document.getElementById('profile-display-name').value.trim();
+  const currentPassword = document.getElementById('profile-current-password').value;
+  const newPassword     = document.getElementById('profile-new-password').value;
+
+  if (displayName.length < 2) {
+    showEl('profile-form-error');
+    setText('profile-form-error', 'Name must be at least 2 characters.');
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const updated = await API.put(`/auth/profile/${State.user.userId}`, {
+      displayName,
+      currentPassword: currentPassword || null,
+      newPassword:     newPassword || null,
+    });
+    State.user = updated;
+    sessionStorage.setItem('swiftbill_user', JSON.stringify(updated));
+    setText('user-display-name', updated.displayName);
+    closeModal('profile-modal');
+    showToast(`Profile saved! Welcome, ${updated.displayName}`, 'success');
+  } catch (err) {
+    showEl('profile-form-error');
+    setText('profile-form-error', err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Profile';
+  }
 }
 
 function togglePassword() {
@@ -109,11 +160,15 @@ function switchTab(tab) {
   }
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-  document.getElementById('tab-' + tab).classList.add('active');
+  const targetTab = document.getElementById('tab-' + tab);
+  if (targetTab) {
+    targetTab.classList.remove('hidden');
+    targetTab.classList.add('active');
+  }
   document.querySelector('[data-tab="' + tab + '"]')?.classList.add('active');
 
-  if (tab === 'history')   loadOrders('');
-  if (tab === 'products')  loadAdminProducts('');
+  if (tab === 'history')   loadOrders(document.getElementById('history-search')?.value.trim() || '');
+  if (tab === 'products')  loadAdminProducts(document.getElementById('admin-product-search')?.value.trim() || '');
   if (tab === 'analytics') loadAnalytics();
 }
 
@@ -605,11 +660,24 @@ async function loadOrders(search) {
 }
 
 function renderOrdersTable(orders) {
-  const wrap    = document.getElementById('orders-table-wrap');
-  const isAdmin = State.user?.role === 'ADMIN';
+  const wrap       = document.getElementById('orders-table-wrap');
+  const summaryBar = document.getElementById('orders-summary-bar');
+  const isAdmin    = State.user?.role === 'ADMIN';
   if (!orders.length) {
+    if (summaryBar) summaryBar.classList.add('hidden');
     wrap.innerHTML = `<p class="text-muted text-center" style="padding:3rem">No orders found.</p>`; return;
   }
+
+  const completed = orders.filter(o => o.status === 'COMPLETED');
+  const totalSales = completed.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+  if (summaryBar) {
+    summaryBar.classList.remove('hidden');
+    summaryBar.innerHTML = `
+      <span>🧾 Bills: <strong>${orders.length}</strong></span>
+      <span>✅ Completed: <strong>${completed.length}</strong></span>
+      <span>💰 Revenue: <strong>₹${fmt(totalSales)}</strong></span>`;
+  }
+
   wrap.innerHTML = `
     <table class="data-table">
       <thead>
@@ -932,7 +1000,7 @@ document.addEventListener('keydown', e => {
     if (!document.getElementById('checkout-btn')?.disabled) openPaymentModal();
   }
   if (e.key === 'Escape') {
-    for (const id of ['receipt-modal','payment-modal','product-modal','held-modal','restock-modal']) {
+    for (const id of ['receipt-modal','payment-modal','product-modal','held-modal','restock-modal','profile-modal']) {
       const el = document.getElementById(id);
       if (el && !el.classList.contains('hidden')) { closeModal(id); break; }
     }
@@ -971,8 +1039,21 @@ function hideEl(id) { document.getElementById(id)?.classList.add('hidden'); }
 /* ═══════════════════════════════════════════
    INIT
 ═══════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('login-form').addEventListener('submit', handleLogin);
   document.querySelectorAll('.modal-overlay').forEach(overlay =>
     overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay.id); }));
+
+  const savedUser = sessionStorage.getItem('swiftbill_user');
+  if (savedUser) {
+    try {
+      const parsed = JSON.parse(savedUser);
+      if (parsed?.userId) {
+        const fresh = await API.get(`/auth/profile/${parsed.userId}`).catch(() => parsed);
+        State.user = fresh;
+        sessionStorage.setItem('swiftbill_user', JSON.stringify(fresh));
+        showApp();
+      }
+    } catch { sessionStorage.removeItem('swiftbill_user'); }
+  }
 });
