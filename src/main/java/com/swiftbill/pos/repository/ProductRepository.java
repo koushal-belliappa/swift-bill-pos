@@ -15,8 +15,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
            "(:search IS NULL OR :search = '' OR " +
            " LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            " LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(p.barcode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " CAST(p.id AS varchar) = :search) AND " +
+           " LOWER(p.barcode) LIKE LOWER(CONCAT('%', :search, '%'))) AND " +
            "(:category IS NULL OR :category = '' OR LOWER(p.category) = LOWER(:category))")
     List<Product> searchProducts(@Param("search") String search, @Param("category") String category);
 
