@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SwiftBill POS — Smart Billing System</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════════ -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon">🧾</span>
+      <h1>SwiftBill POS</h1>
+      <p>Smart Shopping Cart &amp; Billing System</p>
+    </div>
+    <form id="login-form" autocomplete="off">
+      <div class="form-group">
+        <label for="login-username">Username</label>
+        <input type="text" id="login-username" placeholder="admin / cashier1" required />
+      </div>
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <div class="password-wrapper">
+          <input type="password" id="login-password" placeholder="Enter password" required />
+          <button type="button" class="toggle-pass" onclick="togglePassword()">👁</button>
+        </div>
+      </div>
+      <div id="login-error" class="login-error hidden"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+        <span>Sign In</span>
+      </button>
+    </form>
+    <div class="login-hints">
+      <p><strong>Demo credentials:</strong></p>
+      <p>🔑 admin / admin123 &nbsp;|&nbsp; 🔑 cashier1 / cashier123</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════════ -->
+<div id="app" class="hidden">
+
+  <!-- TOP NAV BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo-icon-sm">🧾</span>
+      <span class="app-name">SwiftBill <span class="app-name-sub">POS</span></span>
+    </div>
+    <nav class="topbar-nav" role="navigation">
+      <button class="nav-btn active" data-tab="pos" onclick="switchTab('pos')">🛒 POS Billing</button>
+      <button class="nav-btn" data-tab="history" onclick="switchTab('history')">📋 Bill History</button>
+      <button class="nav-btn admin-only hidden" data-tab="products" onclick="switchTab('products')">📦 Products</button>
+      <button class="nav-btn admin-only hidden" data-tab="analytics" onclick="switchTab('analytics')">📊 Analytics</button>
+    </nav>
+    <div class="topbar-right">
+      <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle dark/light mode" id="theme-btn">🌙</button>
+      <div class="user-badge">
+        <span id="user-display-name">User</span>
+        <span id="user-role-badge" class="role-badge">CASHIER</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ═══ TAB: POS BILLING ═══ -->
+  <main id="tab-pos" class="tab-content active">
+    <div class="pos-layout">
+
+      <!-- LEFT: Product Catalog -->
+      <section class="catalog-panel" aria-label="Product Catalog">
+        <div class="catalog-header">
+          <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="product-search" placeholder="Search by name, SKU, barcode… (Press /)" 
+                   autocomplete="off" oninput="debounceSearch()" />
+            <button class="btn btn-icon" onclick="clearSearch()" title="Clear search">✕</button>
+          </div>
+          <div class="category-filters" id="category-filters">
+            <button class="cat-btn active" data-cat="" onclick="filterCategory('')">All</button>
+          </div>
+        </div>
+
+        <div class="product-grid" id="product-grid">
+          <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Loading products…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Cart Panel -->
+      <section class="cart-panel" aria-label="Shopping Cart">
+        <div class="cart-header">
+          <h2>🛒 Cart <span id="cart-count" class="cart-count-badge">0</span></h2>
+          <div class="cart-actions">
+            <button class="btn btn-warning btn-sm" onclick="holdCart()" title="Park/Hold current cart">
+              ⏸ Hold
+            </button>
+            <button class="btn btn-info btn-sm" onclick="showHeldCarts()" title="Resume held carts" id="held-btn">
+              📌 Held (0)
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="clearCart()" title="Clear all items">
+              🗑 Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="cart-items" id="cart-items">
+          <div class="cart-empty">
+            <span class="cart-empty-icon">🛒</span>
+            <p>Cart is empty</p>
+            <small>Click a product or scan barcode to add items</small>
+          </div>
+        </div>
+
+        <!-- Coupon Input -->
+        <div class="coupon-section">
+          <div class="coupon-row">
+            <input type="text" id="coupon-input" placeholder="Enter coupon code (e.g. SAVE10)" 
+                   oninput="this.value=this.value.toUpperCase()" />
+            <button class="btn btn-secondary btn-sm" onclick="applyCoupon()">Apply</button>
+            <button class="btn btn-icon btn-sm" onclick="removeCoupon()" id="remove-coupon-btn" class="hidden" title="Remove coupon">✕</button>
+          </div>
+          <div id="coupon-status" class="coupon-status"></div>
+        </div>
+
+        <!-- Bill Summary -->
+        <div class="bill-summary">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span id="summary-subtotal">₹0.00</span>
+          </div>
+          <div class="summary-row discount" id="coupon-discount-row" style="display:none">
+            <span>Coupon Discount (<span id="coupon-code-label"></span>)</span>
+            <span id="summary-coupon-discount" class="text-green">-₹0.00</span>
+          </div>
+          <div class="summary-row discount" id="loyalty-discount-row" style="display:none">
+            <span>Loyalty Discount (5%)</span>
+            <span id="summary-loyalty-discount" class="text-green">-₹0.00</span>
+          </div>
+          <div class="summary-row tax">
+            <span>CGST (9%)</span>
+            <span id="summary-cgst">₹0.00</span>
+          </div>
+          <div class="summary-row tax">
+            <span>SGST (9%)</span>
+            <span id="summary-sgst">₹0.00</span>
+          </div>
+          <div class="summary-row total">
+            <span>TOTAL</span>
+            <span id="summary-total">₹0.00</span>
+          </div>
+        </div>
+
+        <!-- Checkout Button -->
+        <button class="btn btn-success btn-checkout" onclick="openPaymentModal()" id="checkout-btn" disabled>
+          💳 Checkout (F2)
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <!-- ═══ TAB: BILL HISTORY ═══ -->
+  <main id="tab-history" class="tab-content hidden">
+    <div class="tab-toolbar">
+      <h2>📋 Bill History</h2>
+      <input type="text" id="history-search" placeholder="Search invoice, cashier…"
+             oninput="debounceHistorySearch()" class="toolbar-search" />
+    </div>
+    <div id="orders-table-wrap" class="table-wrap">
+      <div class="loading-spinner"><div class="spinner"></div><p>Loading orders…</p></div>
+    </div>
+  </main>
+
+  <!-- ═══ TAB: PRODUCTS (Admin) ═══ -->
+  <main id="tab-products" class="tab-content hidden">
+    <div class="tab-toolbar">
+      <h2>📦 Product Management</h2>
+      <div class="toolbar-actions">
+        <input type="text" id="admin-product-search" placeholder="Search products…"
+               oninput="debounceAdminSearch()" class="toolbar-search" />
+        <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+      </div>
+    </div>
+    <div id="admin-products-wrap" class="table-wrap">
+      <div class="loading-spinner"><div class="spinner"></div><p>Loading…</p></div>
+    </div>
+  </main>
+
+  <!-- ═══ TAB: ANALYTICS (Admin) ═══ -->
+  <main id="tab-analytics" class="tab-content hidden">
+    <div class="tab-toolbar">
+      <h2>📊 Sales Analytics Dashboard</h2>
+      <button class="btn btn-secondary btn-sm" onclick="loadAnalytics()">🔄 Refresh</button>
+    </div>
+    <div id="analytics-content">
+      <div class="loading-spinner"><div class="spinner"></div><p>Loading analytics…</p></div>
+    </div>
+  </main>
+
+</div><!-- /app -->
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════ -->
+
+<!-- Payment Modal -->
+<div id="payment-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <h3 id="payment-modal-title">💳 Payment</h3>
+      <button class="modal-close" onclick="closeModal('payment-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="payment-amount-display">
+        Amount Due: <strong id="pay-total-display">₹0.00</strong>
+      </div>
+
+      <!-- Payment mode selector -->
+      <div class="payment-mode-tabs">
+        <button class="pay-mode-btn active" data-mode="CASH" onclick="selectPayMode('CASH')">💵 Cash</button>
+        <button class="pay-mode-btn" data-mode="UPI" onclick="selectPayMode('UPI')">📱 UPI</button>
+        <button class="pay-mode-btn" data-mode="CARD" onclick="selectPayMode('CARD')">💳 Card</button>
+        <button class="pay-mode-btn" data-mode="SPLIT" onclick="selectPayMode('SPLIT')">✂ Split</button>
+      </div>
+
+      <!-- Cash -->
+      <div id="pay-cash" class="pay-section">
+        <div class="form-group">
+          <label>Cash Tendered (₹)</label>
+          <input type="number" id="cash-tendered" placeholder="Enter amount received" min="0" 
+                 step="0.01" oninput="calcChange()" class="pay-input" />
+        </div>
+        <div class="change-display" id="change-display" style="display:none">
+          <span>Change Due:</span>
+          <strong id="change-amount">₹0.00</strong>
+        </div>
+      </div>
+
+      <!-- UPI -->
+      <div id="pay-upi" class="pay-section hidden">
+        <div class="form-group">
+          <label>UPI Reference / Transaction ID</label>
+          <input type="text" id="upi-ref" placeholder="e.g. UPI123456789" class="pay-input" />
+        </div>
+      </div>
+
+      <!-- Card -->
+      <div id="pay-card" class="pay-section hidden">
+        <div class="form-group">
+          <label>Card Last 4 Digits / Authorization Code</label>
+          <input type="text" id="card-ref" placeholder="e.g. 4321 or AUTH-78901" class="pay-input" />
+        </div>
+      </div>
+
+      <!-- Split -->
+      <div id="pay-split" class="pay-section hidden">
+        <div class="split-row">
+          <div class="form-group">
+            <label>Cash Amount (₹)</label>
+            <input type="number" id="split-cash" placeholder="0.00" min="0" step="0.01" oninput="calcSplitRemainder()" class="pay-input" />
+          </div>
+          <div class="form-group">
+            <label>UPI/Card Amount (₹)</label>
+            <input type="number" id="split-other" placeholder="0.00" min="0" step="0.01" class="pay-input" readonly />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>UPI Ref / Card Ref (optional)</label>
+          <input type="text" id="split-ref" placeholder="Reference ID" class="pay-input" />
+        </div>
+        <div class="split-info" id="split-info"></div>
+      </div>
+
+      <div id="payment-error" class="error-msg hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('payment-modal')">Cancel (Esc)</button>
+      <button class="btn btn-success btn-lg" onclick="processCheckout()" id="confirm-pay-btn">
+        ✅ Confirm Payment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div id="receipt-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+  <div class="modal-box">
+    <div class="modal-header no-print">
+      <h3 id="receipt-modal-title">🧾 Invoice</h3>
+      <div class="receipt-actions">
+        <button class="btn btn-secondary btn-sm" onclick="printReceipt()">🖨 Print</button>
+        <button class="btn btn-secondary btn-sm" onclick="downloadReceipt()">⬇ Download</button>
+        <button class="btn btn-secondary btn-sm" onclick="copyReceipt()">📋 Copy</button>
+        <button class="modal-close" onclick="closeReceiptModal()">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div id="receipt-content" class="receipt"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Product Modal (Admin CRUD) -->
+<div id="product-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="product-modal-title">Add Product</h3>
+      <button class="modal-close" onclick="closeModal('product-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="product-form" onsubmit="saveProduct(event)" autocomplete="off">
+        <input type="hidden" id="product-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Product Name *</label>
+            <input type="text" id="p-name" required placeholder="Product name" />
+          </div>
+          <div class="form-group">
+            <label>Category *</label>
+            <input type="text" id="p-category" required placeholder="e.g. Electronics" list="cat-list" />
+            <datalist id="cat-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label>SKU</label>
+            <input type="text" id="p-sku" placeholder="e.g. ELEC-006" />
+          </div>
+          <div class="form-group">
+            <label>Barcode</label>
+            <input type="text" id="p-barcode" placeholder="Barcode number" />
+          </div>
+          <div class="form-group">
+            <label>Price (₹) *</label>
+            <input type="number" id="p-price" required min="0.01" step="0.01" placeholder="0.00" />
+          </div>
+          <div class="form-group">
+            <label>Stock Quantity *</label>
+            <input type="number" id="p-stock" required min="0" placeholder="0" />
+          </div>
+          <div class="form-group span-2">
+            <label>Description</label>
+            <textarea id="p-description" rows="2" placeholder="Short description"></textarea>
+          </div>
+        </div>
+        <div id="product-form-error" class="error-msg hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('product-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="product-save-btn">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Held Carts Modal -->
+<div id="held-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📌 Held / Parked Carts</h3>
+      <button class="modal-close" onclick="closeModal('held-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="held-list">
+      <p class="text-muted">No parked carts.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Restock Modal -->
+<div id="restock-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h3>📦 Restock Product</h3>
+      <button class="modal-close" onclick="closeModal('restock-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="restock-product-name" class="text-bold"></p>
+      <div class="form-group">
+        <label>Quantity to Add</label>
+        <input type="number" id="restock-qty" min="1" value="10" class="pay-input" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('restock-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmRestock()">✅ Restock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
