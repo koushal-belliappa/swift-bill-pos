@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -20,6 +21,7 @@ public class DataSeeder implements CommandLineRunner {
     private final CouponRepository couponRepository;
 
     @Override
+    @Transactional
     public void run(String... args) {
         seedUsers();
         seedProducts();
@@ -41,23 +43,14 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Seeded 4 demo users (1 admin, 3 cashiers).");
     }
 
-    // ── Products (85 items across 10 categories) ───────────
+    // ── Products (115+ items across 9 categories, no Electronics) ──
     private void seedProducts() {
-        int added = 0;
+        int deactivated = productRepository.deactivateByCategory("Electronics");
+        if (deactivated > 0) {
+            log.info("Deactivated {} Electronics items from catalog.", deactivated);
+        }
 
-        // ── Electronics ──────────────────────────────────
-        added += saveIfAbsent("Samsung Galaxy Buds 2",          "ELEC-001","8801643680619","Electronics",3499,25,"Wireless ANC earbuds");
-        added += saveIfAbsent("boAt Rockerz 450",               "ELEC-002","8906117111234","Electronics",1299,18,"Bluetooth on-ear headphones");
-        added += saveIfAbsent("Mi Power Bank 10000mAh",          "ELEC-003","6934177700019","Electronics", 799,30,"Fast-charging portable power bank");
-        added += saveIfAbsent("TP-Link USB Hub 4-Port",          "ELEC-004","6935364012345","Electronics", 599,12,"USB 3.0 hub");
-        added += saveIfAbsent("Anker 20W USB-C GaN Charger",    "ELEC-005","0194644090123","Electronics",1499, 4,"Compact GaN wall charger");
-        added += saveIfAbsent("JBL Go 3 Bluetooth Speaker",     "ELEC-006","0050036388123","Electronics",2999,10,"Portable waterproof speaker");
-        added += saveIfAbsent("Logitech M235 Wireless Mouse",   "ELEC-007","0097855077614","Electronics", 999,20,"2.4GHz wireless mouse");
-        added += saveIfAbsent("Portronics Harmonics Z5 Earbuds","ELEC-008","8906137523456","Electronics", 799,15,"True wireless earbuds");
-        added += saveIfAbsent("SanDisk 64GB USB 3.0 Drive",     "ELEC-009","0619659177829","Electronics", 499,35,"High-speed flash drive");
-        added += saveIfAbsent("Logitech K270 Wireless Keyboard","ELEC-010","0097855077621","Electronics",1599,14,"Full-size wireless keyboard");
-        added += saveIfAbsent("boAt Airdopes 141 TWS",          "ELEC-011","8906117119988","Electronics",1199,22,"42H playback earbuds");
-        added += saveIfAbsent("Anker USB-C to C Cable 1.8m",    "ELEC-012","0194644090999","Electronics", 449,40,"Braided 60W fast cable");
+        int added = 0;
 
         // ── Groceries ─────────────────────────────────────
         added += saveIfAbsent("Tata Salt 1kg",                  "GROC-001","8901272001234","Groceries",  22,100,"Iodised table salt");
@@ -72,6 +65,38 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Maggi 2-Min Noodles 4-Pack",     "GROC-010","8901058851234","Groceries",  56, 65,"Masala instant noodles");
         added += saveIfAbsent("Parrys White Sugar 1kg",         "GROC-011","8901425001234","Groceries",  54, 45,"Refined sulphur-free sugar");
         added += saveIfAbsent("Everest Turmeric Powder 200g",   "GROC-012","8901786101234","Groceries",  72, 38,"Pure haldi powder");
+        added += saveIfAbsent("Tata Sampann Moong Dal 1kg",     "GROC-013","8901272091241","Groceries", 175, 28,"Unpolished yellow moong dal");
+        added += saveIfAbsent("Tata Sampann Chana Dal 1kg",     "GROC-014","8901272091258","Groceries", 130, 32,"Split Bengal gram");
+        added += saveIfAbsent("Fortune Besan 500g",             "GROC-015","8906001501265","Groceries",  68, 40,"Fine chana gram flour");
+        added += saveIfAbsent("Saffola Gold Cooking Oil 1L",    "GROC-016","8901088101234","Groceries", 195, 26,"Blended healthy cooking oil");
+        added += saveIfAbsent("Dabur Pure Honey 500g",          "GROC-017","8901207001234","Groceries", 240, 20,"100% pure forest honey");
+        added += saveIfAbsent("Kissan Fresh Tomato Ketchup 1kg","GROC-018","8901030921289","Groceries", 145, 34,"Rich tomato ketchup");
+        added += saveIfAbsent("Everest Kashmiri Chilli 100g",   "GROC-019","8901786101296","Groceries",  95, 42,"Mild spicy red chilli powder");
+        added += saveIfAbsent("India Gate Sona Masoori 5kg",    "GROC-020","8901595101234","Groceries", 385, 24,"Everyday aged white rice");
+        added += saveIfAbsent("Quaker Rolled Oats 1kg",         "GROC-021","8901491501234","Groceries", 199, 25,"100% wholegrain breakfast oats");
+        added += saveIfAbsent("Kellogg's Corn Flakes 475g",     "GROC-022","8901499001234","Groceries", 195, 20,"Crispy golden breakfast flakes");
+
+        // ── Fruits & Vegetables ───────────────────────────
+        added += saveIfAbsent("Fresh Robusta Bananas 1kg",      "PROD-001","8909001001001","Fruits & Veg", 58, 30,"Sweet ripe bananas");
+        added += saveIfAbsent("Shimla Royal Apples 1kg",        "PROD-002","8909001001002","Fruits & Veg",180, 20,"Crisp Himalayan apples");
+        added += saveIfAbsent("Organic Hybrid Tomatoes 500g",   "PROD-003","8909001001003","Fruits & Veg", 35, 40,"Farm-fresh red tomatoes");
+        added += saveIfAbsent("Red Onions 1kg",                 "PROD-004","8909001001004","Fruits & Veg", 48, 50,"Fresh Nasik red onions");
+        added += saveIfAbsent("Fresh Potatoes 1kg",             "PROD-005","8909001001005","Fruits & Veg", 40, 45,"Washed cooking potatoes");
+        added += saveIfAbsent("Green Capsicum 500g",            "PROD-006","8909001001006","Fruits & Veg", 52, 22,"Crunchy bell peppers");
+        added += saveIfAbsent("Fresh Baby Spinach 250g",        "PROD-007","8909001001007","Fruits & Veg", 30, 25,"Washed green palak leaves");
+        added += saveIfAbsent("Ooty Red Carrots 500g",          "PROD-008","8909001001008","Fruits & Veg", 45, 30,"Sweet crunchy carrots");
+        added += saveIfAbsent("Green Cucumber 500g",            "PROD-009","8909001001009","Fruits & Veg", 28, 35,"Cooling salad cucumber");
+        added += saveIfAbsent("Fresh Garlic 250g",              "PROD-010","8909001001010","Fruits & Veg", 65, 28,"Aromatic whole garlic bulbs");
+        added += saveIfAbsent("Fresh Ginger 250g",              "PROD-011","8909001001011","Fruits & Veg", 55, 28,"Organic fresh ginger root");
+        added += saveIfAbsent("Juicy Nagpur Oranges 1kg",       "PROD-012","8909001001012","Fruits & Veg", 95, 24,"Sweet vitamin-C rich oranges");
+        added += saveIfAbsent("Fresh Pomegranate 500g",         "PROD-013","8909001001013","Fruits & Veg",110, 18,"Ruby red anar");
+        added += saveIfAbsent("Green Seedless Grapes 500g",     "PROD-014","8909001001014","Fruits & Veg", 85, 20,"Sweet Nasik green grapes");
+        added += saveIfAbsent("Kiran Watermelon 1pc (~2kg)",    "PROD-015","8909001001015","Fruits & Veg", 75, 16,"Sweet juicy red watermelon");
+        added += saveIfAbsent("Fresh Coriander Bunch 100g",     "PROD-016","8909001001016","Fruits & Veg", 18, 35,"Fragrant dhania leaves");
+        added += saveIfAbsent("Fresh Cauliflower 1pc",          "PROD-017","8909001001017","Fruits & Veg", 42, 20,"Crisp white gobi head");
+        added += saveIfAbsent("Tender Lady Finger 500g",        "PROD-018","8909001001018","Fruits & Veg", 38, 25,"Fresh green bhindi");
+        added += saveIfAbsent("Yellow Lemons 6-Pack",           "PROD-019","8909001001019","Fruits & Veg", 30, 40,"Juicy fresh nimbu");
+        added += saveIfAbsent("Ripe Papaya 1pc (~1kg)",         "PROD-020","8909001001020","Fruits & Veg", 65, 15,"Sweet tropical papaya");
 
         // ── Beverages ─────────────────────────────────────
         added += saveIfAbsent("Coca-Cola 750ml",                "BEV-001","0049000028928","Beverages",  45, 60,"Chilled cola drink");
@@ -85,6 +110,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Sprite Lemon-Lime 750ml",        "BEV-009","0049000028997","Beverages",  45, 50,"Refreshing lemon soda");
         added += saveIfAbsent("Gatorade Blue Bolt 500ml",       "BEV-010","0052000012345","Beverages",  50, 30,"Sports electrolyte drink");
         added += saveIfAbsent("Amul Kool Badam Milk 180ml",     "BEV-011","8901396091234","Beverages",  25, 42,"Chilled almond milk");
+        added += saveIfAbsent("Raw Pressery Tender Coconut 200ml","BEV-012","8908005411234","Beverages", 55, 28,"Natural coconut water");
+        added += saveIfAbsent("Real Mixed Fruit Juice 1L",      "BEV-013","8901207041234","Beverages", 115, 22,"9-fruit blend juice");
 
         // ── Snacks ────────────────────────────────────────
         added += saveIfAbsent("Lay's Classic Salted 52g",       "SNCK-001","0028400339421","Snacks",    20, 55,"Potato chips");
@@ -98,6 +125,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Happilo Roasted Almonds 200g",   "SNCK-009","8906094121234","Snacks",   295, 16,"Lightly salted California almonds");
         added += saveIfAbsent("Bingo! Mad Angles Achaari 72g",  "SNCK-010","8901725121234","Snacks",    20, 50,"Achaari masti triangle chips");
         added += saveIfAbsent("Unibic Choco Chip Cookies 150g", "SNCK-011","8906009071234","Snacks",    60, 32,"Crunchy choco chip biscuits");
+        added += saveIfAbsent("Act II Butter Popcorn 90g",      "SNCK-012","8901512101234","Snacks",    35, 45,"Instant golden butter popcorn");
+        added += saveIfAbsent("Haldiram's Khatta Meetha 400g",  "SNCK-013","8906002340999","Snacks",   110, 24,"Sweet & tangy traditional mix");
 
         // ── Stationery ────────────────────────────────────
         added += saveIfAbsent("Classmate Notebook A4 200pg",    "STAT-001","8901233001234","Stationery", 85, 30,"Single-ruled notebook");
@@ -108,7 +137,7 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Faber-Castell Colour Pencils 24","STAT-006","4005401128922","Stationery",199, 14,"Premium colour pencils");
         added += saveIfAbsent("JK Copier A4 Paper 500 Sheets",  "STAT-007","8901233091234","Stationery",320, 20,"75 GSM printing paper ream");
         added += saveIfAbsent("Camlin Whiteboard Markers 4pk",  "STAT-008","8901425091234","Stationery",120, 24,"Assorted erasable markers");
-        added += saveIfAbsent("Casio fx-82MS Calculator",       "STAT-009","4971850182269","Stationery",595,  9,"Scientific 240-function calculator");
+        added += saveIfAbsent("Fevicol MR Squeeze Glue 100g",   "STAT-010","8901860011234","Stationery", 55, 30,"All-purpose craft adhesive");
 
         // ── Personal Care ─────────────────────────────────
         added += saveIfAbsent("Dove Body Lotion 400ml",         "CARE-001","8901030941234","Personal Care",349,20,"Moisturising body lotion");
@@ -120,6 +149,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Dove Cream Beauty Bar 3-Pack",   "CARE-007","8901030981234","Personal Care",175,35,"Gentle moisturising soap");
         added += saveIfAbsent("Listerine Cool Mint 250ml",      "CARE-008","8901012111234","Personal Care",155,22,"Antiseptic mouthwash");
         added += saveIfAbsent("Dettol Antiseptic Liquid 250ml", "CARE-009","8901396081234","Personal Care",135,28,"First-aid disinfectant");
+        added += saveIfAbsent("Nivea Soft Light Cream 200ml",   "CARE-010","4005808761234","Personal Care",280,20,"Vitamin E moisturising cream");
+        added += saveIfAbsent("Himalaya Neem Face Wash 150ml",  "CARE-011","8901138501234","Personal Care",185,26,"Purifying herbal face wash");
 
         // ── Dairy ─────────────────────────────────────────
         added += saveIfAbsent("Amul Dahi 400g",                 "DAIRY-001","8901396021234","Dairy",     55, 25,"Fresh natural yoghurt");
@@ -130,6 +161,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Amul Taaza Toned Milk 1L",       "DAIRY-006","8901396061234","Dairy",     74, 40,"UHT fresh toned milk");
         added += saveIfAbsent("Amul Fresh Cream 250ml",         "DAIRY-007","8901396071234","Dairy",     68, 18,"25% milk fat cooking cream");
         added += saveIfAbsent("Epigamia Greek Yogurt 90g",      "DAIRY-008","8908005751234","Dairy",     60, 24,"High-protein natural curd");
+        added += saveIfAbsent("Amul Pure Cow Ghee 500ml",       "DAIRY-009","8901396081235","Dairy",    335, 16,"Rich aromatic desi ghee");
+        added += saveIfAbsent("Amul Buttermilk Masala 200ml",   "DAIRY-010","8901396091235","Dairy",     18, 45,"Spiced refreshing chaas");
 
         // ── Home Care ─────────────────────────────────────
         added += saveIfAbsent("Dettol Handwash 200ml",          "HOME-001","8901396051234","Home Care",  99, 35,"Original antibacterial soap");
@@ -138,6 +171,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Surf Excel Matic Liquid 1L",     "HOME-004","8901030991234","Home Care", 240, 22,"Top-load laundry detergent");
         added += saveIfAbsent("Colin Glass Cleaner 500ml",      "HOME-005","8901396111234","Home Care", 109, 26,"Streak-free surface spray");
         added += saveIfAbsent("Lizol Disinfectant 500ml",       "HOME-006","8901396121234","Home Care", 119, 30,"Citrus floor cleaner");
+        added += saveIfAbsent("Comfort Fabric Conditioner 860ml","HOME-007","8901030991299","Home Care", 225, 18,"Morning fresh fabric softener");
+        added += saveIfAbsent("Scotch-Brite Scrub Pad 3-Pack",  "HOME-008","8901361011234","Home Care",  75, 40,"Heavy-duty dish scrubbers");
 
         // ── Bakery ────────────────────────────────────────
         added += saveIfAbsent("Britannia Brown Bread 400g",     "BAK-001","8901063111234","Bakery",     55, 24,"Whole wheat sliced bread");
@@ -145,14 +180,8 @@ public class DataSeeder implements CommandLineRunner {
         added += saveIfAbsent("Britannia Toastea Rusk 200g",    "BAK-003","8901063121234","Bakery",     40, 35,"Crispy elaichi milk rusk");
         added += saveIfAbsent("Fresh Butter Croissant 2pk",     "BAK-004","8906001621234","Bakery",     95, 15,"Flaky French-style pastries");
         added += saveIfAbsent("Choco Chip Muffin 2-Pack",       "BAK-005","8906001631234","Bakery",     80, 18,"Soft double chocolate muffins");
-
-        // ── Fruits & Vegetables ───────────────────────────
-        added += saveIfAbsent("Fresh Robusta Bananas 1kg",      "PROD-001","8909001001001","Fruits & Veg", 58, 30,"Sweet ripe bananas");
-        added += saveIfAbsent("Shimla Royal Apples 1kg",        "PROD-002","8909001001002","Fruits & Veg",180, 20,"Crisp Himalayan apples");
-        added += saveIfAbsent("Organic Hybrid Tomatoes 500g",   "PROD-003","8909001001003","Fruits & Veg", 35, 40,"Farm-fresh red tomatoes");
-        added += saveIfAbsent("Red Onions 1kg",                 "PROD-004","8909001001004","Fruits & Veg", 48, 50,"Fresh Nasik red onions");
-        added += saveIfAbsent("Fresh Potatoes 1kg",             "PROD-005","8909001001005","Fruits & Veg", 40, 45,"Washed cooking potatoes");
-        added += saveIfAbsent("Green Capsicum 500g",            "PROD-006","8909001001006","Fruits & Veg", 52, 22,"Crunchy bell peppers");
+        added += saveIfAbsent("Whole Wheat Pizza Base 2pk",     "BAK-006","8906001641234","Bakery",     55, 22,"Fresh thin crust pizza bases");
+        added += saveIfAbsent("Garlic Herb Bread Loaf 250g",    "BAK-007","8906001651234","Bakery",     70, 16,"Oven-fresh garlic bread");
 
         if (added > 0) {
             log.info("Seeded {} new products (total catalog: {}).", added, productRepository.count());

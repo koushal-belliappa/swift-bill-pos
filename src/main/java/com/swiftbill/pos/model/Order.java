@@ -52,6 +52,9 @@ public class Order {
     @Column(nullable = false)
     private String cashierName;
 
+    @Column(length = 20)
+    private String customerPhone;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<OrderItem> items;
 

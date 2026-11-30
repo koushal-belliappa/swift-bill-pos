@@ -17,7 +17,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE " +
            "(:search IS NULL OR :search = '' OR " +
            " LOWER(o.invoiceNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           " LOWER(o.cashierName) LIKE LOWER(CONCAT('%', :search, '%'))) " +
+           " LOWER(o.cashierName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           " LOWER(COALESCE(o.customerPhone, '')) LIKE LOWER(CONCAT('%', :search, '%'))) " +
            "ORDER BY o.createdAt DESC")
     List<Order> searchOrders(@Param("search") String search);
 

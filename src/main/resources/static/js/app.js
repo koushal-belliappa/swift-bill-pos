@@ -460,7 +460,7 @@ function openPaymentModal() {
   if (!State.cart.length) return;
   const { total } = calcBreakdown();
   document.getElementById('pay-total-display').textContent = `₹${fmt(total)}`;
-  ['cash-tendered','upi-ref','card-ref','split-cash','split-other','split-ref']
+  ['pay-customer-phone','cash-tendered','upi-ref','card-ref','split-cash','split-other','split-ref']
     .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('change-display').style.display = 'none';
   document.getElementById('split-info').textContent = '';
@@ -505,10 +505,11 @@ async function processCheckout() {
     const { total } = calcBreakdown();
     const payments  = buildPayments(total);
     const payload   = {
-      items:       State.cart.map(i => ({ productId: i.product.id, quantity: i.quantity })),
-      couponCode:  State.appliedCoupon?.couponCode || null,
+      items:         State.cart.map(i => ({ productId: i.product.id, quantity: i.quantity })),
+      couponCode:    State.appliedCoupon?.couponCode || null,
       payments,
-      cashierName: State.user.displayName,
+      cashierName:   State.user.displayName,
+      customerPhone: document.getElementById('pay-customer-phone')?.value.trim() || null,
     };
 
     const order = await API.post('/orders/checkout', payload);
@@ -575,6 +576,7 @@ function buildReceiptHTML(order) {
         Invoice: <strong>${order.invoiceNumber}</strong><br>
         Date: ${formatDate(order.createdAt)}<br>
         Cashier: ${escHtml(order.cashierName)}
+        ${order.customerPhone ? `<br>Customer Phone: <strong>${escHtml(order.customerPhone)}</strong>` : ''}
       </div>
     </div>
     <div class="receipt-items-header"><span>Item</span><span>Qty × Price = Total</span></div>
@@ -614,6 +616,7 @@ function downloadReceipt() {
     `Invoice : ${o.invoiceNumber}`,
     `Date    : ${formatDate(o.createdAt)}`,
     `Cashier : ${o.cashierName}`,
+    ...(o.customerPhone ? [`Phone   : ${o.customerPhone}`] : []),
     '------------------------',
     ...(o.items || []).map(i =>
       `${i.productName.substring(0,18).padEnd(18)}  ${String(i.quantity).padStart(3)}  ₹${fmt(i.lineTotal)}`),
@@ -682,7 +685,7 @@ function renderOrdersTable(orders) {
     <table class="data-table">
       <thead>
         <tr>
-          <th>Invoice</th><th>Date &amp; Time</th><th>Cashier</th>
+          <th>Invoice</th><th>Date &amp; Time</th><th>Cashier</th><th>Customer</th>
           <th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Actions</th>
         </tr>
       </thead>
@@ -692,6 +695,7 @@ function renderOrdersTable(orders) {
             <td><code>${o.invoiceNumber}</code></td>
             <td>${formatDate(o.createdAt)}</td>
             <td>${escHtml(o.cashierName)}</td>
+            <td>${o.customerPhone ? `📱 ${escHtml(o.customerPhone)}` : '<span class="text-muted">—</span>'}</td>
             <td>${(o.items || []).length} item(s)</td>
             <td><strong>₹${fmt(o.totalAmount)}</strong></td>
             <td>${(o.payments || []).map(p => p.method).join(' + ')}</td>

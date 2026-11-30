@@ -21,6 +21,7 @@ public class OrderResponse {
     private String couponCode;
     private String status;
     private String cashierName;
+    private String customerPhone;
     private List<OrderItemDto> items;
     private List<PaymentDto> payments;
     private LocalDateTime createdAt;
@@ -59,6 +60,7 @@ public class OrderResponse {
                 .couponCode(order.getCouponCode())
                 .status(order.getStatus().name())
                 .cashierName(order.getCashierName())
+                .customerPhone(order.getCustomerPhone())
                 .createdAt(order.getCreatedAt())
                 .items(order.getItems() == null ? List.of() : order.getItems().stream().map(item ->
                         OrderItemDto.builder()

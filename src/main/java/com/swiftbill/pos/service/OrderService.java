@@ -106,6 +106,10 @@ public class OrderService {
                     "Payment of ₹" + paymentTotal + " is insufficient. Total due: ₹" + total);
         }
 
+        String cleanPhone = (request.getCustomerPhone() != null && !request.getCustomerPhone().isBlank())
+                ? request.getCustomerPhone().trim()
+                : null;
+
         // 7. Save order
         Order order = Order.builder()
                 .invoiceNumber(generateInvoiceNumber())
@@ -118,6 +122,7 @@ public class OrderService {
                 .couponCode(appliedCouponCode)
                 .status(Order.OrderStatus.COMPLETED)
                 .cashierName(request.getCashierName() != null ? request.getCashierName() : "Cashier")
+                .customerPhone(cleanPhone)
                 .items(new ArrayList<>())
                 .payments(new ArrayList<>())
                 .build();

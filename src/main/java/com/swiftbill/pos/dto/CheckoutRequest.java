@@ -10,6 +10,7 @@ public class CheckoutRequest {
     private String couponCode;
     private List<PaymentDto> payments;
     private String cashierName;
+    private String customerPhone;
 
     @Data
     public static class CartItemDto {

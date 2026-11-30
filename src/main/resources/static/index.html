@@ -175,7 +175,7 @@
     <div class="tab-toolbar">
       <h2>📋 Bill History</h2>
       <div class="toolbar-actions">
-        <input type="text" id="history-search" placeholder="Search invoice, cashier…"
+        <input type="text" id="history-search" placeholder="Search invoice, cashier, phone…"
                oninput="debounceHistorySearch()" class="toolbar-search" />
         <button class="btn btn-secondary btn-sm" onclick="loadOrders(document.getElementById('history-search').value.trim())">🔄 Refresh</button>
       </div>
@@ -228,6 +228,11 @@
     <div class="modal-body">
       <div class="payment-amount-display">
         Amount Due: <strong id="pay-total-display">₹0.00</strong>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label for="pay-customer-phone">📱 Customer Phone Number <small class="text-muted">(optional — printed on receipt)</small></label>
+        <input type="tel" id="pay-customer-phone" placeholder="e.g. 9876543210" maxlength="20" class="pay-input" />
       </div>
 
       <!-- Payment mode selector -->
@@ -332,12 +337,12 @@
           </div>
           <div class="form-group">
             <label>Category *</label>
-            <input type="text" id="p-category" required placeholder="e.g. Electronics" list="cat-list" />
+            <input type="text" id="p-category" required placeholder="e.g. Groceries" list="cat-list" />
             <datalist id="cat-list"></datalist>
           </div>
           <div class="form-group">
             <label>SKU</label>
-            <input type="text" id="p-sku" placeholder="e.g. ELEC-006" />
+            <input type="text" id="p-sku" placeholder="e.g. GROC-025" />
           </div>
           <div class="form-group">
             <label>Barcode</label>
