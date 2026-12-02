@@ -268,6 +268,70 @@ async function loadProducts(search, category) {
   }
 }
 
+const _svgCache = new Map();
+
+const ITEM_EMOJI_RULES = [
+  [/banana/, '🍌'], [/apple/, '🍎'], [/tomato/, '🍅'], [/onion/, '🧅'], [/potato/, '🥔'],
+  [/capsicum|pepper/, '🫑'], [/spinach|coriander|palak/, '🥬'], [/carrot/, '🥕'],
+  [/cucumber/, '🥒'], [/garlic/, '🧄'], [/ginger/, '🫚'], [/orange/, '🍊'],
+  [/pomegranate|anar/, '🍎'], [/grape/, '🍇'], [/watermelon/, '🍉'], [/lemon/, '🍋'],
+  [/papaya|mango/, '🥭'], [/broccoli/, '🥦'], [/corn\b/, '🌽'], [/beetroot/, '🍠'],
+  [/chilli|chillies/, '🌶️'], [/mushroom/, '🍄'], [/coconut/, '🥥'], [/strawberr/, '🍓'],
+  [/paneer|cheese|mozzarella/, '🧀'], [/butter\b/, '🧈'], [/ghee/, '🫙'],
+  [/milk|buttermilk|chaas|badam/, '🥛'], [/dahi|yogurt|curd|doi/, '🥣'],
+  [/croissant/, '🥐'], [/muffin|cake/, '🧁'], [/pizza/, '🍕'], [/bread|pav|bun|sourdough|loaf|rusk/, '🍞'],
+  [/coffee|nescafe|bru/, '☕'], [/tea\b|tetley|taj mahal/, '🍵'], [/red bull|gatorade/, '⚡'],
+  [/coca-cola|sprite|thums up/, '🥤'], [/water\b/, '💧'], [/juice|aamras|pulpy|guava/, '🧃'],
+  [/lays|lay's|pringles|kurkure|mad angles|bhujia|khatta/, '🍟'], [/popcorn/, '🍿'],
+  [/oreo|good day|cookies|bourbon/, '🍪'], [/kitkat|silk|5 star|chocolate|nutella/, '🍫'],
+  [/almond/, '🥜'], [/noodle|maggi/, '🍜'], [/honey/, '🍯'], [/ketchup|jam/, '🍓'],
+  [/rice|basmati|masoori/, '🍚'], [/atta|flour|besan|oats|corn flakes/, '🌾'],
+  [/dal\b|rajma|chana/, '🫘'], [/oil\b/, '🫗'], [/salt|sugar|masala|turmeric|chilli/, '🧂'],
+  [/notebook|paper/, '📓'], [/pen\b|marker/, '🖊️'], [/pencil/, '✏️'], [/stapler|tape|post-it|glue/, '📎'],
+  [/shampoo|lotion|face wash|cream/, '🧴'], [/toothpaste|colgate|mouthwash|listerine/, '🪥'],
+  [/razor/, '🪒'], [/soap|beauty bar|handwash|pears|dove/, '🧼'],
+  [/detergent|dishwash|cleaner|harpic|lizol|comfort|scrub|freshener|dettol/, '🫧'],
+];
+
+function getProductEmoji(p) {
+  const name = (p.name || '').toLowerCase();
+  for (const [re, emoji] of ITEM_EMOJI_RULES) {
+    if (re.test(name)) return emoji;
+  }
+  const catDefaults = {
+    'Fruits & Veg': '🥗', 'Groceries': '🛒', 'Bakery': '🥐', 'Dairy': '🥛',
+    'Beverages': '🧃', 'Snacks': '🍿', 'Personal Care': '🧴', 'Home Care': '🫧', 'Stationery': '📚',
+  };
+  return catDefaults[p.category] || '📦';
+}
+
+function getProductSvgUri(p) {
+  const key = `${p.category || ''}|${p.name || ''}`;
+  if (_svgCache.has(key)) return _svgCache.get(key);
+  const cs = getCategoryStyle(p.category);
+  const emoji = getProductEmoji(p);
+  const tag = (p.sku || p.category || '').replace(/[<>&"']/g, '').slice(0, 12);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">`
+    + `<defs><radialGradient id="g" cx="50%" cy="45%" r="65%">`
+    + `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>`
+    + `<stop offset="100%" stop-color="${cs.color}" stop-opacity="0.22"/>`
+    + `</radialGradient></defs>`
+    + `<rect width="200" height="120" fill="url(#g)"/>`
+    + `<circle cx="100" cy="56" r="36" fill="${cs.color}" fill-opacity="0.14"/>`
+    + `<text x="100" y="70" text-anchor="middle" font-size="46">${emoji}</text>`
+    + `<text x="190" y="110" text-anchor="end" font-family="monospace" font-size="11" font-weight="bold" fill="${cs.color}" fill-opacity="0.7">${tag}</text>`
+    + `</svg>`;
+  const uri = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  _svgCache.set(key, uri);
+  return uri;
+}
+
+function renderProductImg(p, className) {
+  const fallback = getProductSvgUri(p);
+  const src = p.imageUrl && p.imageUrl.trim() ? escHtml(p.imageUrl.trim()) : fallback;
+  return `<img src="${src}" data-fallback="${fallback}" onerror="if(this.dataset.fallback && this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}" class="${className}" alt="${escHtml(p.name)}" loading="lazy" />`;
+}
+
 function renderProductGrid(products) {
   const grid = document.getElementById('product-grid');
   if (!products.length) {
@@ -286,6 +350,7 @@ function renderProductGrid(products) {
            style="--cat-color:${cs.color};--cat-bg:${cs.bg}"
            onclick="${oos ? '' : `addToCart(${p.id})`}"
            title="${oos ? 'Out of stock' : 'Click to add'}">
+        <div class="product-card-media">${renderProductImg(p, 'product-card-img')}</div>
         <span class="product-card-category">${escHtml(p.category)}</span>
         <span class="product-card-name">${escHtml(p.name)}</span>
         <span class="product-card-sku">${p.sku || p.barcode || ''}</span>
@@ -366,9 +431,12 @@ function renderCart() {
 
   container.innerHTML = State.cart.map(item => `
     <div class="cart-item">
-      <div>
-        <div class="cart-item-name">${escHtml(item.product.name)}</div>
-        <div class="cart-item-price">₹${fmt(item.product.price)} × ${item.quantity}</div>
+      <div class="cart-item-main">
+        ${renderProductImg(item.product, 'cart-item-thumb')}
+        <div>
+          <div class="cart-item-name">${escHtml(item.product.name)}</div>
+          <div class="cart-item-price">₹${fmt(item.product.price)} × ${item.quantity}</div>
+        </div>
       </div>
       <div class="cart-item-controls">
         <button class="qty-btn" onclick="changeQty(${item.product.id},-1)">−</button>
@@ -822,8 +890,15 @@ function renderAdminProductsTable(products) {
           return `
             <tr>
               <td>${p.id}</td>
-              <td><strong>${escHtml(p.name)}</strong>
-                  ${p.description ? `<br><small class="text-muted">${escHtml(p.description)}</small>` : ''}</td>
+              <td>
+                <div class="admin-prod-cell">
+                  ${renderProductImg(p, 'admin-prod-thumb')}
+                  <div>
+                    <strong>${escHtml(p.name)}</strong>
+                    ${p.description ? `<br><small class="text-muted">${escHtml(p.description)}</small>` : ''}
+                  </div>
+                </div>
+              </td>
               <td>${escHtml(p.category)}</td>
               <td><code>${p.sku || '—'}</code></td>
               <td>₹${fmt(p.price)}</td>
@@ -870,12 +945,26 @@ async function openProductModal(id = null) {
       setValue('p-barcode',     p.barcode || '');
       setValue('p-price',       p.price || '');
       setValue('p-stock',       p.stock ?? '');
+      setValue('p-image-url',   p.imageUrl || '');
       setValue('p-description', p.description || '');
     } catch (err) { showToast('Failed to load: ' + err.message, 'error'); return; }
   } else {
     document.getElementById('product-form').reset();
   }
+  updateProductImgPreview();
   openModal('product-modal');
+}
+
+function updateProductImgPreview() {
+  const box = document.getElementById('p-image-preview');
+  if (!box) return;
+  const mockProd = {
+    name:     document.getElementById('p-name')?.value.trim() || 'Item',
+    category: document.getElementById('p-category')?.value.trim() || 'Groceries',
+    sku:      document.getElementById('p-sku')?.value.trim() || '',
+    imageUrl: document.getElementById('p-image-url')?.value.trim() || '',
+  };
+  box.innerHTML = renderProductImg(mockProd, '');
 }
 
 async function saveProduct(e) {
@@ -887,10 +976,11 @@ async function saveProduct(e) {
   const payload = {
     name:        document.getElementById('p-name').value.trim(),
     category:    document.getElementById('p-category').value.trim(),
-    sku:         document.getElementById('p-sku').value.trim()      || null,
-    barcode:     document.getElementById('p-barcode').value.trim()  || null,
+    sku:         document.getElementById('p-sku').value.trim()       || null,
+    barcode:     document.getElementById('p-barcode').value.trim()   || null,
     price:       parseFloat(document.getElementById('p-price').value),
     stock:       parseInt(document.getElementById('p-stock').value),
+    imageUrl:    document.getElementById('p-image-url')?.value.trim() || null,
     description: document.getElementById('p-description').value.trim() || null,
   };
 

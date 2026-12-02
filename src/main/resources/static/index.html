@@ -384,6 +384,13 @@
             <input type="number" id="p-stock" required min="0" placeholder="0" />
           </div>
           <div class="form-group span-2">
+            <label>Image URL <small class="text-muted">(optional — auto-illustrated if blank)</small></label>
+            <div class="img-url-row">
+              <input type="text" id="p-image-url" placeholder="https://example.com/item.jpg" oninput="updateProductImgPreview()" />
+              <div id="p-image-preview" class="img-preview-box"></div>
+            </div>
+          </div>
+          <div class="form-group span-2">
             <label>Description</label>
             <textarea id="p-description" rows="2" placeholder="Short description"></textarea>
           </div>
