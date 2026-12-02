@@ -219,6 +219,11 @@ function setAccentTheme(accent) {
   document.querySelectorAll('.color-swatch-opt').forEach(btn =>
     btn.classList.toggle('active', btn.dataset.accent === accent));
   document.getElementById('color-menu')?.classList.add('hidden');
+  const names = {
+    multicolor: '🌈 Multicolor', indigo: 'Indigo', emerald: 'Emerald',
+    ocean: 'Ocean Blue', sunset: 'Sunset', rose: 'Rose Pink', purple: 'Royal Purple',
+  };
+  showToast(`Theme: ${names[accent] || accent}`, 'success', 1800);
 }
 
 function applySavedAppearance() {
@@ -268,72 +273,115 @@ async function loadProducts(search, category) {
   }
 }
 
-const _svgCache = new Map();
+const VECTOR_SHAPES = {
+  apple: `<circle cx="32" cy="36" r="18" fill="#ef4444"/><ellipse cx="26" cy="29" rx="4" ry="7" fill="#fca5a5" opacity=".55" transform="rotate(-20 26 29)"/><path d="M32 18c0-5 3-8 6-9" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 17c5-4 11-2 12 3-5 2-9 1-12-3z" fill="#22c55e"/>`,
+  banana: `<path d="M16 42c6 6 20 8 31-2 5-5 6-14 4-20-3 6-8 14-18 17-7 2-13 1-17 5z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><path d="M12 37c6 5 18 6 27-3 4-4 5-11 3-16-2 5-7 11-15 14-6 2-11 1-15 5z" fill="#fde047" stroke="#eab308" stroke-width="1.5"/><path d="M47 16l3-3" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>`,
+  tomato: `<circle cx="32" cy="36" r="17" fill="#dc2626"/><ellipse cx="25" cy="29" rx="4" ry="6" fill="#fca5a5" opacity=".5" transform="rotate(-25 25 29)"/><path d="M24 22l8 4 8-4-4-5-4 3-4-3z" fill="#16a34a"/><path d="M32 14v7" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>`,
+  onion: `<path d="M32 15c-4 6-16 12-16 24a16 16 0 0032 0c0-12-12-18-16-24z" fill="#a855f7"/><path d="M32 19c-2 5-9 11-9 20a9 9 0 0018 0c0-9-7-15-9-20z" fill="#c084fc" opacity=".6"/><path d="M32 9v8" stroke="#65a30d" stroke-width="3" stroke-linecap="round"/>`,
+  potato: `<ellipse cx="32" cy="34" rx="20" ry="14" fill="#d97706" transform="rotate(-12 32 34)"/><ellipse cx="30" cy="31" rx="14" ry="9" fill="#f59e0b" opacity=".5" transform="rotate(-12 30 31)"/><circle cx="24" cy="35" r="1.6" fill="#92400e"/><circle cx="37" cy="38" r="1.4" fill="#92400e"/><circle cx="34" cy="29" r="1.2" fill="#92400e"/>`,
+  carrot: `<path d="M24 20l26 26c-4 4-8 4-12 0L18 28c-3-4 2-11 6-8z" fill="#f97316" stroke="#ea580c" stroke-width="1.5"/><path d="M18 19l-5-7M21 16l-1-9M24 19l7-6" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>`,
+  broccoli: `<path d="M27 36h10l2 16H25z" fill="#84cc16"/><circle cx="23" cy="28" r="10" fill="#16a34a"/><circle cx="41" cy="28" r="10" fill="#16a34a"/><circle cx="32" cy="22" r="11" fill="#22c55e"/><circle cx="28" cy="20" r="3" fill="#86efac" opacity=".5"/>`,
+  greens: `<path d="M32 50c-12-6-16-22-8-34 8 8 10 18 8 34z" fill="#16a34a"/><path d="M32 50c12-6 16-22 8-34-8 8-10 18-8 34z" fill="#22c55e"/><path d="M32 52V20" stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"/>`,
+  citrus: `<circle cx="32" cy="34" r="18" fill="#fb923c"/><circle cx="32" cy="34" r="14" fill="#fed7aa"/><circle cx="32" cy="34" r="11" fill="#f97316"/><path d="M32 20v28M18 34h28M22 24l20 20M42 24L22 44" stroke="#fff7ed" stroke-width="2"/>`,
+  watermelon: `<path d="M12 28a22 22 0 0040 0z" fill="#16a34a"/><path d="M15 28a19 19 0 0034 0z" fill="#ef4444"/><circle cx="26" cy="35" r="1.5" fill="#1e293b"/><circle cx="32" cy="39" r="1.5" fill="#1e293b"/><circle cx="38" cy="35" r="1.5" fill="#1e293b"/>`,
+  grapes: `<path d="M32 12v8" stroke="#65a30d" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="24" r="6" fill="#7c3aed"/><circle cx="38" cy="24" r="6" fill="#8b5cf6"/><circle cx="21" cy="33" r="6" fill="#7c3aed"/><circle cx="32" cy="33" r="6" fill="#9333ea"/><circle cx="43" cy="33" r="6" fill="#7c3aed"/><circle cx="27" cy="43" r="6" fill="#6d28d9"/><circle cx="37" cy="43" r="6" fill="#7c3aed"/><circle cx="32" cy="51" r="5" fill="#6d28d9"/>`,
+  mango: `<path d="M36 16c-12 0-20 10-18 22 2 10 12 14 20 10 10-5 12-20 6-28-2-3-5-4-8-4z" fill="#f59e0b"/><ellipse cx="29" cy="28" rx="4" ry="8" fill="#fde68a" opacity=".55" transform="rotate(-15 29 28)"/><path d="M36 16c3-4 8-5 11-2-3 4-7 5-11 2z" fill="#16a34a"/>`,
+  berry: `<path d="M32 52c-10-4-16-14-14-24 2-6 8-8 14-8s12 2 14 8c2 10-4 20-14 24z" fill="#e11d48"/><path d="M24 20l8 5 8-5-4-6-4 3-4-3z" fill="#16a34a"/><circle cx="27" cy="32" r="1.4" fill="#fef08a"/><circle cx="36" cy="32" r="1.4" fill="#fef08a"/><circle cx="32" cy="40" r="1.4" fill="#fef08a"/>`,
+  coconut: `<circle cx="32" cy="38" r="16" fill="#16a34a"/><circle cx="32" cy="30" r="11" fill="#ecfdf5"/><circle cx="32" cy="30" r="7" fill="#d1fae5"/><path d="M34 29l10-15h5" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  corn: `<ellipse cx="32" cy="32" rx="10" ry="19" fill="#facc15"/><path d="M22 26c-4 10-2 22 10 26M42 26c4 10 2 22-10 26" fill="#16a34a"/><path d="M25 22h14M24 29h16M25 36h14" stroke="#eab308" stroke-width="1.5"/>`,
+  chilli: `<path d="M40 16c4 14-2 28-18 34 8-8 10-18 8-30 0-4 6-7 10-4z" fill="#dc2626"/><path d="M35 16l4-6" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>`,
+  mushroom: `<path d="M14 34c0-12 8-18 18-18s18 6 18 18z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><rect x="25" y="34" width="14" height="16" rx="5" fill="#e2e8f0"/><circle cx="25" cy="24" r="3" fill="#cbd5e1"/><circle cx="38" cy="26" r="2.2" fill="#cbd5e1"/>`,
+  milk: `<path d="M20 22l6-9h12l6 9v30H20z" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/><rect x="20" y="29" width="24" height="14" fill="#38bdf8"/><path d="M26 13h12v5H26z" fill="#0284c7"/><circle cx="32" cy="36" r="4" fill="#fff"/>`,
+  yogurt: `<path d="M18 24h28l-4 26H22z" fill="#fff" stroke="#0284c7" stroke-width="2"/><path d="M16 20h32v5H16z" rx="2" fill="#38bdf8"/><path d="M24 20c3-6 13-6 16 0" fill="#e0f2fe"/><path d="M38 11l-4 11" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>`,
+  cheese: `<path d="M12 42l22-22 18 10v16H12z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><circle cx="28" cy="36" r="3.2" fill="#ca8a04"/><circle cx="40" cy="38" r="2.5" fill="#ca8a04"/><circle cx="34" cy="29" r="2" fill="#ca8a04"/>`,
+  butter: `<rect x="14" y="28" width="36" height="18" rx="4" fill="#fde047" stroke="#eab308" stroke-width="1.8"/><path d="M10 46h44v4H10z" rx="2" fill="#cbd5e1"/><rect x="22" y="28" width="20" height="5" fill="#fef9c3"/>`,
+  bread: `<path d="M14 28c0-9 8-14 18-14s18 5 18 14v20H14z" fill="#d97706"/><path d="M18 30c0-7 6-11 14-11s14 4 14 11v15H18z" fill="#fde68a"/><path d="M24 26h16M24 33h16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>`,
+  croissant: `<path d="M12 38c4-12 14-18 20-18s16 6 20 18c-6 4-12 2-20 2s-14 2-20-2z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/><path d="M24 22l-2 17M32 20v20M40 22l2 17" stroke="#b45309" stroke-width="1.5"/>`,
+  cake: `<path d="M20 34h24l-4 18H24z" fill="#d97706"/><path d="M17 34c0-9 7-15 15-15s15 6 15 15c-4 3-8 0-15 0s-11 3-15 0z" fill="#ec4899"/><circle cx="32" cy="15" r="4" fill="#ef4444"/>`,
+  juice: `<rect x="20" y="20" width="24" height="32" rx="3" fill="#f97316" stroke="#c2410c" stroke-width="1.5"/><rect x="20" y="29" width="24" height="14" fill="#ffedd5"/><circle cx="32" cy="36" r="5" fill="#fb923c"/><path d="M36 20v-7l9-4" stroke="#ef4444" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  soda: `<path d="M27 11h10v6l5 8v26a3 3 0 01-3 3H25a3 3 0 01-3-3V25l5-8z" fill="#dc2626"/><rect x="22" y="30" width="20" height="12" fill="#fff"/><rect x="26" y="10" width="12" height="4" rx="1" fill="#1e293b"/><path d="M26 36h12" stroke="#dc2626" stroke-width="3" stroke-linecap="round"/>`,
+  water: `<path d="M27 11h10v6l5 8v26a3 3 0 01-3 3H25a3 3 0 01-3-3V25l5-8z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8"/><rect x="22" y="31" width="20" height="11" fill="#0ea5e9"/><rect x="26" y="10" width="12" height="4" rx="1" fill="#0369a1"/><path d="M32 33c-3 4-3 6 0 7 3-1 3-3 0-7z" fill="#fff"/>`,
+  energy: `<rect x="21" y="14" width="22" height="38" rx="4" fill="#334155" stroke="#0f172a" stroke-width="1.5"/><path d="M34 22l-7 11h6l-2 10 8-12h-6z" fill="#facc15"/>`,
+  coffee: `<path d="M18 26h22v16a10 10 0 01-10 10h-2a10 10 0 01-10-10z" fill="#78350f"/><path d="M40 30h4a4 4 0 010 8h-4" stroke="#78350f" stroke-width="3" fill="none"/><path d="M24 20c0-4 3-4 3-7M31 20c0-4 3-4 3-7" stroke="#94a3b8" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  tea: `<path d="M16 28h26v13a11 11 0 01-11 11h-4a11 11 0 01-11-11z" fill="#16a34a"/><path d="M42 31h4a4 4 0 010 8h-4" stroke="#16a34a" stroke-width="3" fill="none"/><path d="M29 28v10" stroke="#fef08a" stroke-width="1.5"/><rect x="26" y="37" width="6" height="6" fill="#fef08a"/>`,
+  chips: `<path d="M17 15h30l-3 36H20z" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/><circle cx="32" cy="33" r="9" fill="#fde047"/><path d="M17 15l3-4h24l3 4M20 51l3 3h18l3-3" fill="#f59e0b"/>`,
+  cookie: `<circle cx="32" cy="34" r="18" fill="#d97706"/><circle cx="24" cy="28" r="2.6" fill="#451a03"/><circle cx="38" cy="27" r="2.2" fill="#451a03"/><circle cx="31" cy="36" r="2.8" fill="#451a03"/><circle cx="23" cy="40" r="2.2" fill="#451a03"/><circle cx="39" cy="40" r="2.5" fill="#451a03"/>`,
+  chocolate: `<rect x="17" y="14" width="30" height="38" rx="3" fill="#78350f"/><path d="M17 30h30M17 40h30M32 14v38" stroke="#451a03" stroke-width="2"/><path d="M17 14h30v12l-15 5-15-5z" fill="#dc2626"/>`,
+  popcorn: `<path d="M20 28h24l-4 24H24z" fill="#fff" stroke="#dc2626" stroke-width="2"/><path d="M26 28l1 24M32 28v24M38 28l-1 24" stroke="#dc2626" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#fef08a"/><circle cx="32" cy="21" r="7" fill="#fde047"/><circle cx="40" cy="24" r="6" fill="#fef08a"/>`,
+  noodles: `<path d="M14 32h36a18 18 0 01-36 0z" fill="#ef4444"/><path d="M20 26c4-6 8-6 12 0s8 6 12 0" stroke="#facc15" stroke-width="3" fill="none"/><path d="M36 14l14 14M40 12l12 14" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>`,
+  sack: `<path d="M20 22l4-8h16l4 8c4 8 4 24-2 29H22c-6-5-6-21-2-29z" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/><rect x="22" y="30" width="20" height="12" rx="3" fill="#fef3c7"/><path d="M23 19h18" stroke="#b45309" stroke-width="2.5"/>`,
+  oil: `<path d="M25 14h14v7l5 7v22a3 3 0 01-3 3H23a3 3 0 01-3-3V28l5-7z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><rect x="25" y="10" width="14" height="5" rx="1" fill="#dc2626"/><rect x="23" y="32" width="18" height="11" fill="#fff"/><circle cx="32" cy="37" r="3" fill="#f59e0b"/>`,
+  jar: `<rect x="20" y="20" width="24" height="32" rx="5" fill="#fb923c" stroke="#c2410c" stroke-width="1.5"/><rect x="22" y="13" width="20" height="7" rx="2" fill="#dc2626"/><rect x="20" y="30" width="24" height="12" fill="#fff"/><circle cx="32" cy="36" r="4" fill="#ef4444"/>`,
+  spice: `<rect x="20" y="20" width="24" height="32" rx="4" fill="#d97706" stroke="#92400e" stroke-width="1.5"/><rect x="23" y="13" width="18" height="7" rx="2" fill="#475569"/><rect x="20" y="29" width="24" height="13" fill="#fef3c7"/><path d="M27 35h10" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>`,
+  notebook: `<rect x="18" y="12" width="28" height="40" rx="3" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5"/><rect x="22" y="18" width="20" height="10" rx="2" fill="#fff"/><path d="M14 18h6M14 26h6M14 34h6M14 42h6" stroke="#475569" stroke-width="3" stroke-linecap="round"/>`,
+  pen: `<path d="M16 48l4-12 24-24 8 8-24 24z" fill="#6366f1" stroke="#4338ca" stroke-width="1.5"/><path d="M16 48l4-12 8 8z" fill="#e2e8f0"/><path d="M40 16l8 8" stroke="#facc15" stroke-width="3"/>`,
+  scissors: `<circle cx="22" cy="44" r="7" fill="none" stroke="#e11d48" stroke-width="4"/><circle cx="42" cy="44" r="7" fill="none" stroke="#e11d48" stroke-width="4"/><path d="M26 38l14-24M38 38L24 14" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>`,
+  craft: `<rect x="22" y="22" width="20" height="30" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/><path d="M28 22l4-10 4 10z" fill="#ef4444"/><rect x="22" y="32" width="20" height="10" fill="#fff"/>`,
+  bottle: `<rect x="22" y="22" width="20" height="30" rx="5" fill="#8b5cf6" stroke="#6d28d9" stroke-width="1.5"/><path d="M28 15h8v7h-8zM24 13h14" stroke="#475569" stroke-width="3" stroke-linecap="round"/><rect x="22" y="31" width="20" height="12" fill="#f5f3ff"/>`,
+  dental: `<path d="M16 34l32-12 4 12-32 12z" fill="#06b6d4"/><path d="M14 42l8-3" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><rect x="24" y="28" width="16" height="9" fill="#fff" transform="rotate(-20 32 32)"/>`,
+  soap: `<rect x="14" y="24" width="36" height="22" rx="10" fill="#f472b6" stroke="#db2777" stroke-width="1.5"/><circle cx="44" cy="18" r="5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/><circle cx="20" cy="16" r="3.5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.2"/>`,
+  razor: `<rect x="20" y="14" width="24" height="10" rx="2" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/><rect x="29" y="24" width="6" height="28" rx="3" fill="#0284c7"/>`,
+  spray: `<path d="M22 28h20l2 24H20z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"/><path d="M28 28v-8h10l6 4h-10" stroke="#475569" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#e0f2fe"/>`,
+  detergent: `<path d="M20 22h24v30H20z" rx="5" fill="#2563eb"/><path d="M40 28h7v14h-7" stroke="#2563eb" stroke-width="4" fill="none"/><rect x="26" y="13" width="12" height="9" rx="2" fill="#f97316"/><circle cx="32" cy="37" r="6" fill="#dbeafe"/>`,
+  towels: `<rect x="18" y="18" width="28" height="34" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><ellipse cx="32" cy="18" rx="14" ry="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><ellipse cx="32" cy="18" rx="5" ry="2" fill="#94a3b8"/>`,
+  default: `<rect x="16" y="20" width="32" height="30" rx="5" fill="#6366f1"/><path d="M16 28h32M32 20v30" stroke="#c7d2fe" stroke-width="2"/>`,
+};
 
-const ITEM_EMOJI_RULES = [
-  [/banana/, '🍌'], [/apple/, '🍎'], [/tomato/, '🍅'], [/onion/, '🧅'], [/potato/, '🥔'],
-  [/capsicum|pepper/, '🫑'], [/spinach|coriander|palak/, '🥬'], [/carrot/, '🥕'],
-  [/cucumber/, '🥒'], [/garlic/, '🧄'], [/ginger/, '🫚'], [/orange/, '🍊'],
-  [/pomegranate|anar/, '🍎'], [/grape/, '🍇'], [/watermelon/, '🍉'], [/lemon/, '🍋'],
-  [/papaya|mango/, '🥭'], [/broccoli/, '🥦'], [/corn\b/, '🌽'], [/beetroot/, '🍠'],
-  [/chilli|chillies/, '🌶️'], [/mushroom/, '🍄'], [/coconut/, '🥥'], [/strawberr/, '🍓'],
-  [/paneer|cheese|mozzarella|cheddar/, '🧀'], [/butter\b/, '🧈'], [/ghee/, '🫙'],
-  [/milk|buttermilk|chaas|badam|kesar/, '🥛'], [/dahi|yogurt|curd|doi/, '🥣'],
-  [/croissant|cinnamon|khari/, '🥐'], [/muffin|cake|cupcake/, '🧁'], [/pizza/, '🍕'],
-  [/breadstick/, '🥖'], [/bread|pav|bun|sourdough|loaf|rusk/, '🍞'],
-  [/coffee|nescafe|bru|bournvita/, '☕'], [/tea\b|tetley|taj mahal|ice tea/, '🍵'], [/red bull|gatorade|monster/, '⚡'],
-  [/coca-cola|sprite|thums up|limca/, '🥤'], [/water\b/, '💧'], [/juice|aamras|pulpy|guava|frooti/, '🧃'],
-  [/lays|lay's|pringles|kurkure|mad angles|bhujia|khatta/, '🍟'], [/popcorn/, '🍿'],
-  [/oreo|good day|cookies|bourbon/, '🍪'], [/kitkat|silk|5 star|chocolate|nutella/, '🍫'],
-  [/almond/, '🥜'], [/noodle|maggi/, '🍜'], [/honey/, '🍯'], [/ketchup|jam/, '🍓'],
-  [/rice|basmati|masoori/, '🍚'], [/atta|flour|besan|oats|corn flakes/, '🌾'],
-  [/dal\b|rajma|chana/, '🫘'], [/oil\b/, '🫗'], [/salt|sugar|masala|turmeric|chilli/, '🧂'],
-  [/notebook|paper|sketchbook/, '📓'], [/pen\b|marker|highlighter/, '🖊️'], [/pencil|geometry/, '✏️'],
-  [/scissors/, '✂️'], [/eraser|sharpener|punch/, '📏'], [/stapler|tape|post-it|glue/, '📎'],
-  [/shampoo|lotion|face wash|cream|roll-on|sun\b|spf/, '🧴'],
-  [/toothpaste|sensodyne|colgate|mouthwash|listerine|toothbrush/, '🪥'],
-  [/razor/, '🪒'], [/soap|beauty bar|handwash|pears|dove|santoor/, '🧼'],
-  [/kitchen towel|paper roll/, '🧻'], [/mop/, '🧹'], [/mosquito|mortein|good knight/, '🦟'],
-  [/detergent|ariel|dishwash|pril|cleaner|harpic|lizol|comfort|scrub|freshener|dettol/, '🫧'],
+const ART_RULES = [
+  [/banana/, 'banana'], [/apple|pomegranate|anar/, 'apple'], [/tomato/, 'tomato'],
+  [/onion|beetroot/, 'onion'], [/potato/, 'potato'], [/carrot/, 'carrot'],
+  [/broccoli|cauliflower/, 'broccoli'], [/spinach|coriander|palak|capsicum|cucumber|lady finger/, 'greens'],
+  [/orange|lemon/, 'citrus'], [/watermelon/, 'watermelon'], [/grape/, 'grapes'],
+  [/mango|papaya/, 'mango'], [/strawberr/, 'berry'], [/coconut/, 'coconut'],
+  [/corn\b/, 'corn'], [/chilli|chillies|garlic|ginger/, 'chilli'], [/mushroom/, 'mushroom'],
+  [/milk|buttermilk|chaas|badam|kesar/, 'milk'], [/dahi|yogurt|curd|doi/, 'yogurt'],
+  [/paneer|cheese|mozzarella|cheddar/, 'cheese'], [/butter\b|ghee|cream/, 'butter'],
+  [/croissant|cinnamon|khari/, 'croissant'], [/muffin|cake|cupcake/, 'cake'],
+  [/bread|pav|bun|sourdough|loaf|rusk|pizza|breadstick/, 'bread'],
+  [/coffee|nescafe|bru|bournvita/, 'coffee'], [/tea\b|tetley|taj mahal|ice tea/, 'tea'],
+  [/red bull|gatorade|monster/, 'energy'], [/coca-cola|sprite|thums up|limca/, 'soda'],
+  [/water\b/, 'water'], [/juice|aamras|pulpy|guava|frooti/, 'juice'],
+  [/lays|lay's|pringles|kurkure|mad angles|bhujia|khatta|almond/, 'chips'], [/popcorn/, 'popcorn'],
+  [/oreo|good day|cookies|bourbon/, 'cookie'], [/kitkat|silk|5 star|chocolate|nutella/, 'chocolate'],
+  [/noodle|maggi/, 'noodles'], [/rice|basmati|masoori|atta|flour|besan|oats|corn flakes|dal\b|rajma|chana/, 'sack'],
+  [/oil\b/, 'oil'], [/honey|ketchup|jam/, 'jar'], [/salt|sugar|masala|turmeric/, 'spice'],
+  [/notebook|paper|sketchbook/, 'notebook'], [/pen\b|marker|highlighter|pencil|geometry/, 'pen'],
+  [/scissors/, 'scissors'], [/stapler|tape|post-it|glue|eraser|sharpener|punch/, 'craft'],
+  [/shampoo|lotion|face wash|cream|roll-on|sun\b|spf/, 'bottle'],
+  [/toothpaste|sensodyne|colgate|mouthwash|listerine|toothbrush/, 'dental'],
+  [/razor/, 'razor'], [/soap|beauty bar|handwash|pears|dove|santoor/, 'soap'],
+  [/kitchen towel|paper roll/, 'towels'],
+  [/detergent|ariel|surf excel|dishwash|pril|vim|comfort/, 'detergent'],
+  [/spray|cleaner|harpic|lizol|colin|dettol|mosquito|mortein|good knight|mop|scrub|freshener/, 'spray'],
 ];
 
-function getProductEmoji(p) {
+function getProductArtKey(p) {
   const name = (p.name || '').toLowerCase();
-  for (const [re, emoji] of ITEM_EMOJI_RULES) {
-    if (re.test(name)) return emoji;
+  for (const [re, key] of ART_RULES) {
+    if (re.test(name)) return key;
   }
   const catDefaults = {
-    'Fruits & Veg': '🥗', 'Groceries': '🛒', 'Bakery': '🥐', 'Dairy': '🥛',
-    'Beverages': '🧃', 'Snacks': '🍿', 'Personal Care': '🧴', 'Home Care': '🫧', 'Stationery': '📚',
+    'Fruits & Veg': 'apple', 'Groceries': 'sack', 'Bakery': 'bread', 'Dairy': 'milk',
+    'Beverages': 'juice', 'Snacks': 'chips', 'Personal Care': 'bottle', 'Home Care': 'spray', 'Stationery': 'notebook',
   };
-  return catDefaults[p.category] || '📦';
+  return catDefaults[p.category] || 'default';
 }
 
-function getProductSvgUri(p) {
-  const key = `${p.category || ''}|${p.name || ''}`;
-  if (_svgCache.has(key)) return _svgCache.get(key);
-  const cs = getCategoryStyle(p.category);
-  const emoji = getProductEmoji(p);
-  const tag = (p.sku || p.category || '').replace(/[<>&"']/g, '').slice(0, 12);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120">`
-    + `<defs><radialGradient id="g" cx="50%" cy="45%" r="65%">`
-    + `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>`
-    + `<stop offset="100%" stop-color="${cs.color}" stop-opacity="0.22"/>`
-    + `</radialGradient></defs>`
-    + `<rect width="200" height="120" fill="url(#g)"/>`
-    + `<circle cx="100" cy="56" r="36" fill="${cs.color}" fill-opacity="0.14"/>`
-    + `<text x="100" y="70" text-anchor="middle" font-size="46">${emoji}</text>`
-    + `<text x="190" y="110" text-anchor="end" font-family="monospace" font-size="11" font-weight="bold" fill="${cs.color}" fill-opacity="0.7">${tag}</text>`
-    + `</svg>`;
-  const uri = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
-  _svgCache.set(key, uri);
-  return uri;
+function getPackBadge(name) {
+  const m = (name || '').match(/(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|pk|pack|pg|sheets|cm))/i);
+  return m ? m[1].replace(/\s+/g, '') : '';
 }
 
-function renderProductImg(p, className) {
-  const fallback = getProductSvgUri(p);
-  const src = p.imageUrl && p.imageUrl.trim() ? escHtml(p.imageUrl.trim()) : fallback;
-  return `<img src="${src}" data-fallback="${fallback}" onerror="if(this.dataset.fallback && this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}" class="${className}" alt="${escHtml(p.name)}" loading="lazy" />`;
+function renderProductVisual(p, imgClass, showPack = false) {
+  const artKey = getProductArtKey(p);
+  const shapes = VECTOR_SHAPES[artKey] || VECTOR_SHAPES.default;
+  const svg = `<svg class="product-art-svg" viewBox="0 0 64 64" aria-hidden="true">${shapes}</svg>`;
+  const photo = (p.imageUrl && p.imageUrl.trim())
+    ? `<img src="${escHtml(p.imageUrl.trim())}" class="${imgClass}" alt="${escHtml(p.name)}" loading="lazy" onerror="this.remove()" />`
+    : '';
+  const pack = showPack ? getPackBadge(p.name) : '';
+  const packHtml = pack ? `<span class="product-pack-badge">${escHtml(pack)}</span>` : '';
+  return svg + photo + packHtml;
 }
 
 function renderProductGrid(products) {
@@ -354,7 +402,7 @@ function renderProductGrid(products) {
            style="--cat-color:${cs.color};--cat-bg:${cs.bg}"
            onclick="${oos ? '' : `addToCart(${p.id})`}"
            title="${oos ? 'Out of stock' : 'Click to add'}">
-        <div class="product-card-media">${renderProductImg(p, 'product-card-img')}</div>
+        <div class="product-card-media">${renderProductVisual(p, 'product-card-img', true)}</div>
         <span class="product-card-category">${escHtml(p.category)}</span>
         <span class="product-card-name">${escHtml(p.name)}</span>
         <span class="product-card-sku">${p.sku || p.barcode || ''}</span>
@@ -433,10 +481,12 @@ function renderCart() {
     updateBillSummary(); return;
   }
 
-  container.innerHTML = State.cart.map(item => `
+  container.innerHTML = State.cart.map(item => {
+    const cs = getCategoryStyle(item.product.category);
+    return `
     <div class="cart-item">
       <div class="cart-item-main">
-        ${renderProductImg(item.product, 'cart-item-thumb')}
+        <div class="cart-thumb-box" style="--cat-bg:${cs.bg}">${renderProductVisual(item.product, 'cart-item-thumb')}</div>
         <div>
           <div class="cart-item-name">${escHtml(item.product.name)}</div>
           <div class="cart-item-price">₹${fmt(item.product.price)} × ${item.quantity}</div>
@@ -449,7 +499,8 @@ function renderCart() {
         <span class="cart-item-total">₹${fmt(item.product.price * item.quantity)}</span>
         <button class="remove-item-btn" onclick="removeFromCart(${item.product.id})" title="Remove">🗑</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
   document.getElementById('checkout-btn').disabled = false;
   updateBillSummary();
@@ -896,7 +947,7 @@ function renderAdminProductsTable(products) {
               <td>${p.id}</td>
               <td>
                 <div class="admin-prod-cell">
-                  ${renderProductImg(p, 'admin-prod-thumb')}
+                  <div class="admin-thumb-box" style="--cat-bg:${getCategoryStyle(p.category).bg}">${renderProductVisual(p, 'admin-prod-thumb')}</div>
                   <div>
                     <strong>${escHtml(p.name)}</strong>
                     ${p.description ? `<br><small class="text-muted">${escHtml(p.description)}</small>` : ''}
@@ -968,7 +1019,7 @@ function updateProductImgPreview() {
     sku:      document.getElementById('p-sku')?.value.trim() || '',
     imageUrl: document.getElementById('p-image-url')?.value.trim() || '',
   };
-  box.innerHTML = renderProductImg(mockProd, '');
+  box.innerHTML = renderProductVisual(mockProd, '');
 }
 
 async function saveProduct(e) {

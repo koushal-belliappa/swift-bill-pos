@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SwiftBill POS — Smart Billing System</title>
-  <link rel="stylesheet" href="/css/styles.css" />
+  <script>
+    try {
+      var _t = localStorage.getItem('swiftbill_theme') || 'light';
+      var _a = localStorage.getItem('swiftbill_accent') || 'multicolor';
+      document.documentElement.setAttribute('data-theme', _t);
+      document.documentElement.setAttribute('data-accent', _a);
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/css/styles.css?v=5" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
 </head>
 <body>
@@ -62,7 +70,10 @@
     </nav>
     <div class="topbar-right">
       <div class="color-picker-wrap">
-        <button type="button" class="btn btn-icon color-picker-btn" onclick="toggleColorMenu()" title="Choose color theme" id="color-picker-btn">🎨</button>
+        <button type="button" class="btn btn-sm color-picker-btn" onclick="toggleColorMenu()" title="Choose color theme" id="color-picker-btn">
+          <span class="swatch-dot swatch-rainbow"></span>
+          <span class="color-btn-text">Theme</span>
+        </button>
         <div id="color-menu" class="color-menu hidden" role="menu" aria-label="Color Themes">
           <div class="color-menu-title">🎨 Color Theme</div>
           <button type="button" class="color-swatch-opt" data-accent="multicolor" onclick="setAccentTheme('multicolor')">
@@ -483,6 +494,6 @@
 <!-- Toast Notification -->
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/js/app.js"></script>
+<script src="/js/app.js?v=5"></script>
 </body>
 </html>
