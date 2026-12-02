@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-accent="multicolor">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -61,6 +61,33 @@
       <button class="nav-btn admin-only hidden" data-tab="analytics" onclick="switchTab('analytics')">📊 Analytics</button>
     </nav>
     <div class="topbar-right">
+      <div class="color-picker-wrap">
+        <button type="button" class="btn btn-icon color-picker-btn" onclick="toggleColorMenu()" title="Choose color theme" id="color-picker-btn">🎨</button>
+        <div id="color-menu" class="color-menu hidden" role="menu" aria-label="Color Themes">
+          <div class="color-menu-title">🎨 Color Theme</div>
+          <button type="button" class="color-swatch-opt" data-accent="multicolor" onclick="setAccentTheme('multicolor')">
+            <span class="swatch-dot swatch-rainbow"></span><span>Multicolor</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="indigo" onclick="setAccentTheme('indigo')">
+            <span class="swatch-dot" style="background:#4f46e5"></span><span>Indigo</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="emerald" onclick="setAccentTheme('emerald')">
+            <span class="swatch-dot" style="background:#059669"></span><span>Emerald</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="ocean" onclick="setAccentTheme('ocean')">
+            <span class="swatch-dot" style="background:#0284c7"></span><span>Ocean Blue</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="sunset" onclick="setAccentTheme('sunset')">
+            <span class="swatch-dot" style="background:#ea580c"></span><span>Sunset</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="rose" onclick="setAccentTheme('rose')">
+            <span class="swatch-dot" style="background:#e11d48"></span><span>Rose Pink</span>
+          </button>
+          <button type="button" class="color-swatch-opt" data-accent="purple" onclick="setAccentTheme('purple')">
+            <span class="swatch-dot" style="background:#9333ea"></span><span>Royal Purple</span>
+          </button>
+        </div>
+      </div>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle dark/light mode" id="theme-btn">🌙</button>
       <button type="button" class="user-badge user-badge-btn" onclick="openProfileModal()" title="Edit your profile & saved name">
         <span>👤</span>

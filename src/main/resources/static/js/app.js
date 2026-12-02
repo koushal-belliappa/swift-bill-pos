@@ -173,13 +173,63 @@ function switchTab(tab) {
 }
 
 /* ═══════════════════════════════════════════
-   THEME
+   THEME & MULTICOLOR PALETTE
 ═══════════════════════════════════════════ */
+const CATEGORY_COLORS = {
+  'Fruits & Veg':  { color: '#16a34a', bg: 'rgba(22,163,74,.13)' },
+  'Groceries':     { color: '#d97706', bg: 'rgba(217,119,6,.13)' },
+  'Bakery':        { color: '#ea580c', bg: 'rgba(234,88,12,.13)' },
+  'Dairy':         { color: '#0284c7', bg: 'rgba(2,132,199,.13)' },
+  'Beverages':     { color: '#0d9488', bg: 'rgba(13,148,136,.13)' },
+  'Snacks':        { color: '#db2777', bg: 'rgba(219,39,119,.13)' },
+  'Personal Care': { color: '#7c3aed', bg: 'rgba(124,58,237,.13)' },
+  'Home Care':     { color: '#2563eb', bg: 'rgba(37,99,235,.13)' },
+  'Stationery':    { color: '#059669', bg: 'rgba(5,150,105,.13)' },
+};
+const FALLBACK_COLORS = [
+  { color: '#6366f1', bg: 'rgba(99,102,241,.13)' },
+  { color: '#e11d48', bg: 'rgba(225,29,72,.13)' },
+  { color: '#0891b2', bg: 'rgba(8,145,178,.13)' },
+  { color: '#65a30d', bg: 'rgba(101,163,13,.13)' },
+];
+
+function getCategoryStyle(category) {
+  if (!category) return FALLBACK_COLORS[0];
+  if (CATEGORY_COLORS[category]) return CATEGORY_COLORS[category];
+  let hash = 0;
+  for (let i = 0; i < category.length; i++) hash = (hash * 31 + category.charCodeAt(i)) | 0;
+  return FALLBACK_COLORS[Math.abs(hash) % FALLBACK_COLORS.length];
+}
+
 function toggleTheme() {
-  const html  = document.documentElement;
-  const dark  = html.getAttribute('data-theme') === 'dark';
-  html.setAttribute('data-theme', dark ? 'light' : 'dark');
-  document.getElementById('theme-btn').textContent = dark ? '🌙' : '☀️';
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('swiftbill_theme', next);
+  document.getElementById('theme-btn').textContent = next === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleColorMenu() {
+  document.getElementById('color-menu')?.classList.toggle('hidden');
+}
+
+function setAccentTheme(accent) {
+  document.documentElement.setAttribute('data-accent', accent);
+  localStorage.setItem('swiftbill_accent', accent);
+  document.querySelectorAll('.color-swatch-opt').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.accent === accent));
+  document.getElementById('color-menu')?.classList.add('hidden');
+}
+
+function applySavedAppearance() {
+  const savedTheme  = localStorage.getItem('swiftbill_theme')  || 'light';
+  const savedAccent = localStorage.getItem('swiftbill_accent') || 'multicolor';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.documentElement.setAttribute('data-accent', savedAccent);
+  const themeBtn = document.getElementById('theme-btn');
+  if (themeBtn) themeBtn.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+  document.querySelectorAll('.color-swatch-opt').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.accent === savedAccent));
 }
 
 /* ═══════════════════════════════════════════
@@ -191,8 +241,12 @@ async function loadCategories() {
     const c = document.getElementById('category-filters');
     c.innerHTML = `<button class="cat-btn active" data-cat="" onclick="filterCategory('')">All</button>`;
     State.categories.forEach(cat => {
+      const cs  = getCategoryStyle(cat);
       const btn = document.createElement('button');
-      btn.className = 'cat-btn'; btn.dataset.cat = cat; btn.textContent = cat;
+      btn.className = 'cat-btn';
+      btn.dataset.cat = cat;
+      btn.style.setProperty('--cat-color', cs.color);
+      btn.innerHTML = `<span class="cat-dot"></span><span>${escHtml(cat)}</span>`;
       btn.onclick = () => filterCategory(cat);
       c.appendChild(btn);
     });
@@ -223,11 +277,13 @@ function renderProductGrid(products) {
   grid.innerHTML = products.map(p => {
     const oos   = p.outOfStock || p.stock === 0;
     const low   = !oos && p.stock <= 5;
+    const cs    = getCategoryStyle(p.category);
     const badge = oos ? `<span class="stock-badge badge-out">Out of Stock</span>`
                 : low ? `<span class="stock-badge badge-low">Low (${p.stock})</span>`
                       : `<span class="stock-badge badge-instock">In Stock (${p.stock})</span>`;
     return `
       <div class="product-card ${oos ? 'out-of-stock' : ''}"
+           style="--cat-color:${cs.color};--cat-bg:${cs.bg}"
            onclick="${oos ? '' : `addToCart(${p.id})`}"
            title="${oos ? 'Out of stock' : 'Click to add'}">
         <span class="product-card-category">${escHtml(p.category)}</span>
@@ -901,23 +957,26 @@ async function loadAnalytics() {
 function renderAnalytics(data) {
   const pmBreakdown = data.paymentMethodBreakdown || {};
   const pmTotal     = Object.values(pmBreakdown).reduce((s, v) => s + Number(v), 0);
+  const BAR_COLORS  = ['#6366f1', '#10b981', '#ec4899', '#f59e0b', '#06b6d4'];
 
   const topHtml = (data.topProducts || []).length ? (data.topProducts || []).map((p, i) => {
     const pct = data.topProducts[0]?.totalQuantity
       ? (p.totalQuantity / data.topProducts[0].totalQuantity) * 100 : 0;
+    const barColor = BAR_COLORS[i % BAR_COLORS.length];
     return `<div class="analytics-row">
-      <span style="min-width:24px;font-weight:700">${i + 1}.</span>
+      <span style="min-width:24px;font-weight:700;color:${barColor}">${i + 1}.</span>
       <span style="flex:1">${escHtml(p.productName)}</span>
-      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
       <span style="min-width:70px;text-align:right;font-weight:600">${p.totalQuantity} sold</span>
     </div>`;
   }).join('') : `<p class="text-muted">No sales data yet. Make your first sale!</p>`;
 
-  const pmHtml = Object.keys(pmBreakdown).length ? Object.entries(pmBreakdown).map(([method, amount]) => {
+  const pmHtml = Object.keys(pmBreakdown).length ? Object.entries(pmBreakdown).map(([method, amount], i) => {
     const pct = pmTotal > 0 ? (Number(amount) / pmTotal) * 100 : 0;
+    const barColor = BAR_COLORS[(i + 1) % BAR_COLORS.length];
     return `<div class="analytics-row">
-      <span style="min-width:60px;font-weight:600">${method}</span>
-      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <span style="min-width:60px;font-weight:600;color:${barColor}">${method}</span>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
       <span>₹${fmt(amount)} (${pct.toFixed(0)}%)</span>
     </div>`;
   }).join('') : `<p class="text-muted">No payment data yet.</p>`;
@@ -1044,9 +1103,14 @@ function hideEl(id) { document.getElementById(id)?.classList.add('hidden'); }
    INIT
 ═══════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', async () => {
+  applySavedAppearance();
   document.getElementById('login-form').addEventListener('submit', handleLogin);
   document.querySelectorAll('.modal-overlay').forEach(overlay =>
     overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay.id); }));
+  document.addEventListener('click', e => {
+    const wrap = document.querySelector('.color-picker-wrap');
+    if (wrap && !wrap.contains(e.target)) document.getElementById('color-menu')?.classList.add('hidden');
+  });
 
   const savedUser = sessionStorage.getItem('swiftbill_user');
   if (savedUser) {
