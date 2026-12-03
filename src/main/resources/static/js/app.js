@@ -176,6 +176,8 @@ function switchTab(tab) {
    THEME & MULTICOLOR PALETTE
 ═══════════════════════════════════════════ */
 const CATEGORY_COLORS = {
+  'Fruits':        { color: '#e11d48', bg: 'rgba(225,29,72,.13)' },
+  'Vegetables':    { color: '#16a34a', bg: 'rgba(22,163,74,.13)' },
   'Fruits & Veg':  { color: '#16a34a', bg: 'rgba(22,163,74,.13)' },
   'Groceries':     { color: '#d97706', bg: 'rgba(217,119,6,.13)' },
   'Bakery':        { color: '#ea580c', bg: 'rgba(234,88,12,.13)' },
@@ -324,35 +326,46 @@ const VECTOR_SHAPES = {
   spray: `<path d="M22 28h20l2 24H20z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1.5"/><path d="M28 28v-8h10l6 4h-10" stroke="#475569" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="32" cy="40" r="5" fill="#e0f2fe"/>`,
   detergent: `<path d="M20 22h24v30H20z" rx="5" fill="#2563eb"/><path d="M40 28h7v14h-7" stroke="#2563eb" stroke-width="4" fill="none"/><rect x="26" y="13" width="12" height="9" rx="2" fill="#f97316"/><circle cx="32" cy="37" r="6" fill="#dbeafe"/>`,
   towels: `<rect x="18" y="18" width="28" height="34" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><ellipse cx="32" cy="18" rx="14" ry="4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/><ellipse cx="32" cy="18" rx="5" ry="2" fill="#94a3b8"/>`,
+  pineapple: `<ellipse cx="32" cy="39" rx="13" ry="16" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/><path d="M23 33l18 12M41 33L23 45M25 27l14 10M39 27L25 37" stroke="#b45309" stroke-width="1.4"/><path d="M32 24l-8-12 6 3 2-9 2 9 6-3z" fill="#16a34a"/>`,
+  donut: `<circle cx="32" cy="34" r="18" fill="#d97706"/><path d="M16 32c0-10 8-16 16-16s16 6 16 16c-3 3-6 0-10 2s-8 0-12-2-7 3-10 0z" fill="#ec4899"/><circle cx="32" cy="34" r="6" fill="#fff7ed"/><path d="M24 23l3 2M38 24l-3 2M31 20v3" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>`,
+  icecream: `<rect x="17" y="25" width="30" height="26" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/><path d="M19 25c2-8 24-8 26 0" fill="#fef08a"/><circle cx="26" cy="21" r="6" fill="#fbcfe8"/><circle cx="38" cy="21" r="6" fill="#fde68a"/><rect x="21" y="34" width="22" height="10" rx="2" fill="#fff"/>`,
+  broom: `<path d="M32 10v22" stroke="#b45309" stroke-width="4" stroke-linecap="round"/><path d="M22 32h20l5 20H17z" fill="#eab308" stroke="#a16207" stroke-width="1.5"/><path d="M24 44v8M32 42v10M40 44v8" stroke="#a16207" stroke-width="1.8"/>`,
   default: `<rect x="16" y="20" width="32" height="30" rx="5" fill="#6366f1"/><path d="M16 28h32M32 20v30" stroke="#c7d2fe" stroke-width="2"/>`,
 };
 
 const ART_RULES = [
-  [/banana/, 'banana'], [/apple|pomegranate|anar/, 'apple'], [/tomato/, 'tomato'],
-  [/onion|beetroot/, 'onion'], [/potato/, 'potato'], [/carrot/, 'carrot'],
-  [/broccoli|cauliflower/, 'broccoli'], [/spinach|coriander|palak|capsicum|cucumber|lady finger/, 'greens'],
-  [/orange|lemon/, 'citrus'], [/watermelon/, 'watermelon'], [/grape/, 'grapes'],
-  [/mango|papaya/, 'mango'], [/strawberr/, 'berry'], [/coconut/, 'coconut'],
-  [/corn\b/, 'corn'], [/chilli|chillies|garlic|ginger/, 'chilli'], [/mushroom/, 'mushroom'],
-  [/milk|buttermilk|chaas|badam|kesar/, 'milk'], [/dahi|yogurt|curd|doi/, 'yogurt'],
-  [/paneer|cheese|mozzarella|cheddar/, 'cheese'], [/butter\b|ghee|cream/, 'butter'],
-  [/croissant|cinnamon|khari/, 'croissant'], [/muffin|cake|cupcake/, 'cake'],
-  [/bread|pav|bun|sourdough|loaf|rusk|pizza|breadstick/, 'bread'],
-  [/coffee|nescafe|bru|bournvita/, 'coffee'], [/tea\b|tetley|taj mahal|ice tea/, 'tea'],
-  [/red bull|gatorade|monster/, 'energy'], [/coca-cola|sprite|thums up|limca/, 'soda'],
-  [/water\b/, 'water'], [/juice|aamras|pulpy|guava|frooti/, 'juice'],
-  [/lays|lay's|pringles|kurkure|mad angles|bhujia|khatta|almond/, 'chips'], [/popcorn/, 'popcorn'],
-  [/oreo|good day|cookies|bourbon/, 'cookie'], [/kitkat|silk|5 star|chocolate|nutella/, 'chocolate'],
-  [/noodle|maggi/, 'noodles'], [/rice|basmati|masoori|atta|flour|besan|oats|corn flakes|dal\b|rajma|chana/, 'sack'],
-  [/oil\b/, 'oil'], [/honey|ketchup|jam/, 'jar'], [/salt|sugar|masala|turmeric/, 'spice'],
-  [/notebook|paper|sketchbook/, 'notebook'], [/pen\b|marker|highlighter|pencil|geometry/, 'pen'],
-  [/scissors/, 'scissors'], [/stapler|tape|post-it|glue|eraser|sharpener|punch/, 'craft'],
-  [/shampoo|lotion|face wash|cream|roll-on|sun\b|spf/, 'bottle'],
+  [/banana/, 'banana'], [/pineapple/, 'pineapple'], [/apple|pomegranate|anar|pear|plum|peach|fig|apricot/, 'apple'], [/tomato/, 'tomato'],
+  [/onion|beetroot|turnip|shalgam/, 'onion'], [/potato|shakarkandi/, 'potato'], [/carrot/, 'carrot'],
+  [/broccoli|cauliflower|cabbage|lettuce/, 'broccoli'],
+  [/spinach|coriander|palak|capsicum|pepper|cucumber|lady finger|lauki|karela|turai|beans|peas|zucchini|mint|pudina|curry|drumstick|tindora|gawar/, 'greens'],
+  [/orange|lemon|mosambi|lime|kinnow|passion/, 'citrus'], [/watermelon|melon/, 'watermelon'], [/grape|blueberry|blueberries|mulberry|mulberries|lychee/, 'grapes'],
+  [/mango|papaya|guava|chikoo|sapota|custard|avocado/, 'mango'], [/strawberr|cherr|dragon fruit|raspberry/, 'berry'], [/coconut/, 'coconut'],
+  [/corn\b/, 'corn'], [/chilli|chillies|garlic|ginger|brinjal|eggplant/, 'chilli'], [/mushroom|lotus/, 'mushroom'],
+  [/milk|buttermilk|chaas|badam|kesar|lassi|shake/, 'milk'], [/dahi|yogurt|curd|doi|shrikhand/, 'yogurt'],
+  [/paneer|cheese|mozzarella|cheddar|parmesan|gouda/, 'cheese'], [/butter\b|ghee|cream\b|milkmaid|mithai mate/, 'butter'],
+  [/ice cream|tub\b|kulfi/, 'icecream'],
+  [/donut/, 'donut'], [/croissant|cinnamon|khari|danish/, 'croissant'], [/muffin|cake|cupcake|brownie|cheesecake|pie\b/, 'cake'],
+  [/bread|pav|bun|sourdough|loaf|rusk|pizza|breadstick|baguette|focaccia|bagel|pita|tortilla|crouton/, 'bread'],
+  [/coffee|nescafe|bru|bournvita|horlicks|boost|cold brew|frappuccino/, 'coffee'], [/tea\b|tetley|taj mahal|ice tea|twinings|tulsi/, 'tea'],
+  [/red bull|gatorade|monster|sting/, 'energy'], [/coca-cola|sprite|thums up|limca|pepsi|mountain dew|schweppes|ginger ale|appy/, 'soda'],
+  [/water\b|perrier/, 'water'], [/juice|aamras|pulpy|guava|frooti|maaza|slice|sugarcane/, 'juice'],
+  [/lays|lay's|pringles|kurkure|mad angles|bhujia|khatta|almond|doritos|too yumm|makhana|trail mix|peanuts|moong dal|pretzel|cashew|raisin/, 'chips'],
+  [/popcorn/, 'popcorn'], [/oreo|good day|cookies|bourbon|parle|nutrichoice|fantasy|wafer|shortbread|cracker|macaroon|biscuit/, 'cookie'],
+  [/kitkat|silk|5 star|chocolate|nutella|lindt|toblerone|jelly|mentos|protein/, 'chocolate'],
+  [/noodle|maggi|pasta|penne|spaghetti|vermicelli/, 'noodles'],
+  [/rice|basmati|masoori|atta|flour|besan|oats|corn flakes|dal\b|rajma|chana|poha|rava|suji|quinoa|chia|wheat/, 'sack'],
+  [/oil\b|olive|sesame/, 'oil'], [/honey|ketchup|jam|puree|sauce|vinegar|mayonnaise|peanut butter/, 'jar'],
+  [/salt|sugar|masala|turmeric|pepper|jeera|cumin|rai\b|mustard|cardamom|elaichi|cinnamon/, 'spice'],
+  [/notebook|paper|sketchbook|diary|register|folder|envelope|sticky/, 'notebook'],
+  [/pen\b|marker|highlighter|pencil|geometry|ruler|chalk|brush/, 'pen'],
+  [/scissors/, 'scissors'], [/stapler|tape|post-it|glue|clip|flag|duster|ink|clay|play-doh|watercolour/, 'craft'],
+  [/shampoo|lotion|face wash|cream|roll-on|sun\b|spf|perfume|spray|lip balm|cleanser|serum|shower|scrub|micellar|shave/, 'bottle'],
   [/toothpaste|sensodyne|colgate|mouthwash|listerine|toothbrush/, 'dental'],
   [/razor/, 'razor'], [/soap|beauty bar|handwash|pears|dove|santoor/, 'soap'],
-  [/kitchen towel|paper roll/, 'towels'],
-  [/detergent|ariel|surf excel|dishwash|pril|vim|comfort/, 'detergent'],
-  [/spray|cleaner|harpic|lizol|colin|dettol|mosquito|mortein|good knight|mop|scrub|freshener/, 'spray'],
+  [/kitchen towel|paper roll|wipes|cotton buds/, 'towels'],
+  [/broom|dustpan|mop/, 'broom'],
+  [/detergent|ariel|surf excel|dishwash|pril|vim|comfort|rin\b|pods/, 'detergent'],
+  [/cleaner|harpic|lizol|colin|dettol|mosquito|mortein|good knight|freshener|vanish|domex|clorox|bleach|drain|sanitizer|bucket|toilet brush|sponge|microfiber/, 'spray'],
 ];
 
 function getProductArtKey(p) {
@@ -361,7 +374,8 @@ function getProductArtKey(p) {
     if (re.test(name)) return key;
   }
   const catDefaults = {
-    'Fruits & Veg': 'apple', 'Groceries': 'sack', 'Bakery': 'bread', 'Dairy': 'milk',
+    'Fruits': 'apple', 'Vegetables': 'greens', 'Fruits & Veg': 'apple',
+    'Groceries': 'sack', 'Bakery': 'bread', 'Dairy': 'milk',
     'Beverages': 'juice', 'Snacks': 'chips', 'Personal Care': 'bottle', 'Home Care': 'spray', 'Stationery': 'notebook',
   };
   return catDefaults[p.category] || 'default';
