@@ -648,6 +648,59 @@ function discardHeld(id) {
    PAYMENT MODAL
 ═══════════════════════════════════════════ */
 let _payMode = 'CASH';
+const MERCHANT_UPI = { id: '8088995294@ptyes', name: 'Koushal Belliappa A S' };
+
+function buildUpiDeepLink(amount) {
+  const amt = Math.max(0, Number(amount) || 0).toFixed(2);
+  const params = new URLSearchParams({
+    pa: MERCHANT_UPI.id,
+    pn: MERCHANT_UPI.name,
+    cu: 'INR',
+  });
+  if (Number(amt) > 0) params.set('am', amt);
+  return `upi://pay?${params.toString()}`;
+}
+
+function updateUpiQrDisplay(amount) {
+  setText('upi-qr-amount', `₹${fmt(amount)}`);
+  const linkEl = document.getElementById('upi-deep-link');
+  if (linkEl) linkEl.href = buildUpiDeepLink(amount);
+}
+
+function updateSplitQrDisplay(remainder) {
+  setText('split-qr-amount', `₹${fmt(remainder)}`);
+  const linkEl = document.getElementById('split-upi-deep-link');
+  if (linkEl) linkEl.href = buildUpiDeepLink(remainder);
+}
+
+async function copyUpiId() {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(MERCHANT_UPI.id);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = MERCHANT_UPI.id;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showToast(`Copied UPI ID: ${MERCHANT_UPI.id}`, 'success');
+  } catch {
+    showToast(`UPI ID: ${MERCHANT_UPI.id}`, 'info');
+  }
+}
+
+function toggleSplitQr() {
+  const box = document.getElementById('split-upi-qr-box');
+  const btn = document.getElementById('split-qr-toggle-btn');
+  if (!box) return;
+  const isHidden = box.classList.toggle('hidden');
+  if (btn) btn.textContent = isHidden ? '📱 Show UPI QR for Remainder' : '🙈 Hide UPI QR';
+  if (!isHidden) calcSplitRemainder();
+}
 
 function openPaymentModal() {
   if (!State.cart.length) return;
@@ -657,6 +710,12 @@ function openPaymentModal() {
     .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('change-display').style.display = 'none';
   document.getElementById('split-info').textContent = '';
+  const splitQrBox = document.getElementById('split-upi-qr-box');
+  if (splitQrBox) splitQrBox.classList.add('hidden');
+  const splitQrBtn = document.getElementById('split-qr-toggle-btn');
+  if (splitQrBtn) splitQrBtn.textContent = '📱 Show UPI QR for Remainder';
+  updateUpiQrDisplay(total);
+  updateSplitQrDisplay(total);
   hideEl('payment-error');
   selectPayMode('CASH');
   openModal('payment-modal');
@@ -685,6 +744,7 @@ function calcSplitRemainder() {
   const other     = Math.max(0, total - cashAmt);
   document.getElementById('split-other').value = other.toFixed(2);
   setText('split-info', `Total ₹${fmt(total)} = Cash ₹${fmt(cashAmt)} + UPI/Card ₹${fmt(other)}`);
+  updateSplitQrDisplay(other);
 }
 
 /* ═══════════════════════════════════════════
