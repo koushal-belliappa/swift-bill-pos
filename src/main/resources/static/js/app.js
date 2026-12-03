@@ -648,49 +648,13 @@ function discardHeld(id) {
    PAYMENT MODAL
 ═══════════════════════════════════════════ */
 let _payMode = 'CASH';
-const MERCHANT_UPI = { id: '8088995294@ptyes', name: 'Koushal Belliappa A S' };
-
-function buildUpiDeepLink(amount) {
-  const amt = Math.max(0, Number(amount) || 0).toFixed(2);
-  const params = new URLSearchParams({
-    pa: MERCHANT_UPI.id,
-    pn: MERCHANT_UPI.name,
-    cu: 'INR',
-  });
-  if (Number(amt) > 0) params.set('am', amt);
-  return `upi://pay?${params.toString()}`;
-}
 
 function updateUpiQrDisplay(amount) {
   setText('upi-qr-amount', `₹${fmt(amount)}`);
-  const linkEl = document.getElementById('upi-deep-link');
-  if (linkEl) linkEl.href = buildUpiDeepLink(amount);
 }
 
 function updateSplitQrDisplay(remainder) {
   setText('split-qr-amount', `₹${fmt(remainder)}`);
-  const linkEl = document.getElementById('split-upi-deep-link');
-  if (linkEl) linkEl.href = buildUpiDeepLink(remainder);
-}
-
-async function copyUpiId() {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(MERCHANT_UPI.id);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = MERCHANT_UPI.id;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-    }
-    showToast(`Copied UPI ID: ${MERCHANT_UPI.id}`, 'success');
-  } catch {
-    showToast(`UPI ID: ${MERCHANT_UPI.id}`, 'info');
-  }
 }
 
 function toggleSplitQr() {

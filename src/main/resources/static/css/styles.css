@@ -583,17 +583,8 @@ textarea { resize: vertical; }
   display: block; width: 100%; max-width: 210px; height: auto; border-radius: 8px;
 }
 .upi-qr-img-sm { max-width: 165px; }
-.upi-qr-meta { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
-.upi-payee { font-size: .88rem; font-weight: 700; color: var(--text); }
-.upi-id-row {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem;
-}
-.upi-id-row code {
-  background: var(--surface); border: 1px solid var(--border);
-  color: var(--text); padding: .2rem .55rem; border-radius: var(--radius-sm);
-  font-size: .82rem; font-weight: 600;
-}
-.upi-qr-actions { display: flex; justify-content: center; gap: .5rem; }
+.upi-qr-meta { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.upi-payee { font-size: .95rem; font-weight: 700; color: var(--text); letter-spacing: .01em; }
 .split-qr-toggle { display: flex; justify-content: flex-start; }
 .split-qr-box { padding: .75rem; }
 
