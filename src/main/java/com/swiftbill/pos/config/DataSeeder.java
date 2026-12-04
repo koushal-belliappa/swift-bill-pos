@@ -5,6 +5,7 @@ import com.swiftbill.pos.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -483,6 +484,21 @@ public class DataSeeder implements CommandLineRunner {
         if (added > 0) {
             log.info("Seeded {} new products (total catalog: {}).", added, productRepository.count());
         }
+
+        int linkedImages = 0;
+        for (Product p : productRepository.findAllByActiveTrue()) {
+            if (p.getSku() != null && (p.getImageUrl() == null || p.getImageUrl().isBlank())) {
+                String relPath = "/images/products/" + p.getSku() + ".jpg";
+                if (new ClassPathResource("static" + relPath).exists()) {
+                    p.setImageUrl(relPath);
+                    productRepository.save(p);
+                    linkedImages++;
+                }
+            }
+        }
+        if (linkedImages > 0) {
+            log.info("Linked original product images for {} existing items.", linkedImages);
+        }
     }
 
     // ── Coupons ───────────────────────────────────────────
@@ -515,9 +531,12 @@ public class DataSeeder implements CommandLineRunner {
     private int saveIfAbsent(String name, String sku, String barcode, String category,
                              int price, int stock, String desc) {
         if (productRepository.existsBySku(sku)) return 0;
+        String imgPath = "/images/products/" + sku + ".jpg";
+        String imageUrl = new ClassPathResource("static" + imgPath).exists() ? imgPath : null;
         productRepository.save(Product.builder()
                 .name(name).sku(sku).barcode(barcode).category(category)
-                .price(new BigDecimal(price)).stock(stock).description(desc).active(true)
+                .price(new BigDecimal(price)).stock(stock).description(desc)
+                .imageUrl(imageUrl).active(true)
                 .build());
         return 1;
     }
