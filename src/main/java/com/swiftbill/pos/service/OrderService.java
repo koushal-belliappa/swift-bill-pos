@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -200,7 +201,7 @@ public class OrderService {
     }
 
     private synchronized String generateInvoiceNumber() {
-        int year = LocalDate.now().getYear();
+        int year = LocalDate.now(ZoneId.of("Asia/Kolkata")).getYear();
         String prefix = "INV-" + year + "-";
         int maxSeq = 1000;
         for (String inv : orderRepository.findAllInvoiceNumbers()) {

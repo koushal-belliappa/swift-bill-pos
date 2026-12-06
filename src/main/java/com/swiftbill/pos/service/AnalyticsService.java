@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 @Service
@@ -26,7 +27,7 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsSummaryDto getSummary() {
-        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime startOfDay = LocalDate.now(ZoneId.of("Asia/Kolkata")).atStartOfDay();
 
         // Today stats — safely handle null from DB
         BigDecimal todayRevenue = orderRepository.sumTodayRevenue(startOfDay);

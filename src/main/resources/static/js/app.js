@@ -791,7 +791,7 @@ function buildReceiptHTML(order) {
       <div>Smart Billing System</div>
       <div style="margin-top:.5rem;font-size:.75rem">
         Invoice: <strong>${order.invoiceNumber}</strong><br>
-        Date: ${formatDate(order.createdAt)}<br>
+        Date: ${formatBillDate(order.createdAt)} | Time: <strong>${formatBillTime(order.createdAt)}</strong><br>
         Cashier: ${escHtml(order.cashierName)}
         ${order.customerPhone ? `<br>Customer Phone: <strong>${escHtml(order.customerPhone)}</strong>` : ''}
       </div>
@@ -831,7 +831,8 @@ function downloadReceipt() {
     '     SwiftBill POS      ',
     '========================',
     `Invoice : ${o.invoiceNumber}`,
-    `Date    : ${formatDate(o.createdAt)}`,
+    `Date    : ${formatBillDate(o.createdAt)}`,
+    `Time    : ${formatBillTime(o.createdAt)}`,
     `Cashier : ${o.cashierName}`,
     ...(o.customerPhone ? [`Phone   : ${o.customerPhone}`] : []),
     '------------------------',
@@ -1265,11 +1266,30 @@ function escHtml(s) {
   if (s == null) return '';
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-function formatDate(iso) {
+function formatStoreTimestamp(iso, method, options) {
   if (!iso) return '—';
-  try { return new Date(iso).toLocaleString('en-IN', {
-    day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
-  catch { return iso; }
+  try {
+    const s = String(iso).trim();
+    const d = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : `${s}+05:30`);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d[method]('en-IN', { timeZone: 'Asia/Kolkata', ...options });
+  } catch { return iso; }
+}
+function formatDate(iso) {
+  return formatStoreTimestamp(iso, 'toLocaleString', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+  });
+}
+function formatBillDate(iso) {
+  return formatStoreTimestamp(iso, 'toLocaleDateString', {
+    day: '2-digit', month: 'short', year: 'numeric',
+  });
+}
+function formatBillTime(iso) {
+  return formatStoreTimestamp(iso, 'toLocaleTimeString', {
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+  });
 }
 function loadingHTML() {
   return `<div class="loading-spinner"><div class="spinner"></div><p>Loading…</p></div>`;

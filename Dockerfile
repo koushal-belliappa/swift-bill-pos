@@ -20,4 +20,5 @@ RUN mkdir -p /app/data
 
 EXPOSE 8080
 ENV PORT=8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENV TZ=Asia/Kolkata
+ENTRYPOINT ["java", "-Duser.timezone=Asia/Kolkata", "-jar", "app.jar"]

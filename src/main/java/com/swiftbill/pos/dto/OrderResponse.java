@@ -4,7 +4,8 @@ import com.swiftbill.pos.model.Order;
 import lombok.Builder;
 import lombok.Data;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Data
@@ -24,7 +25,7 @@ public class OrderResponse {
     private String customerPhone;
     private List<OrderItemDto> items;
     private List<PaymentDto> payments;
-    private LocalDateTime createdAt;
+    private OffsetDateTime createdAt;
 
     @Data
     @Builder
@@ -61,7 +62,7 @@ public class OrderResponse {
                 .status(order.getStatus().name())
                 .cashierName(order.getCashierName())
                 .customerPhone(order.getCustomerPhone())
-                .createdAt(order.getCreatedAt())
+                .createdAt(order.getCreatedAt() == null ? null : order.getCreatedAt().atZone(ZoneId.of("Asia/Kolkata")).toOffsetDateTime())
                 .items(order.getItems() == null ? List.of() : order.getItems().stream().map(item ->
                         OrderItemDto.builder()
                                 .productId(item.getProductId())
