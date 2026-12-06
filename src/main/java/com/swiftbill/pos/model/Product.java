@@ -44,6 +44,7 @@ public class Product {
     @Column(length = 500)
     private String description;
 
+    @Column(length = 2048)
     private String imageUrl;
 
     @Column(nullable = false)

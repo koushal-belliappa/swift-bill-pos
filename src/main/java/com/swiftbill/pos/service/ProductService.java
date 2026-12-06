@@ -20,7 +20,9 @@ public class ProductService {
         if (lowStock) {
             return productRepository.findLowStockProducts();
         }
-        return productRepository.searchProducts(search, category);
+        String cleanSearch = (search == null) ? "" : search.trim();
+        String cleanCategory = (category == null) ? "" : category.trim();
+        return productRepository.searchProducts(cleanSearch, cleanCategory);
     }
 
     public List<String> getCategories() {
@@ -32,17 +34,21 @@ public class ProductService {
                 .orElseThrow(() -> AppException.notFound("Product not found with ID: " + id));
     }
 
+    private String blankToNull(String val) {
+        return (val == null || val.isBlank()) ? null : val.trim();
+    }
+
     @Transactional
     public Product createProduct(ProductRequest request) {
         Product product = Product.builder()
                 .name(request.getName())
-                .sku(request.getSku())
-                .barcode(request.getBarcode())
+                .sku(blankToNull(request.getSku()))
+                .barcode(blankToNull(request.getBarcode()))
                 .category(request.getCategory())
                 .price(request.getPrice())
                 .stock(request.getStock())
                 .description(request.getDescription())
-                .imageUrl(request.getImageUrl())
+                .imageUrl(blankToNull(request.getImageUrl()))
                 .active(true)
                 .build();
         return productRepository.save(product);
@@ -52,13 +58,13 @@ public class ProductService {
     public Product updateProduct(Long id, ProductRequest request) {
         Product product = getProductById(id);
         product.setName(request.getName());
-        if (request.getSku() != null) product.setSku(request.getSku());
-        if (request.getBarcode() != null) product.setBarcode(request.getBarcode());
+        if (request.getSku() != null) product.setSku(blankToNull(request.getSku()));
+        if (request.getBarcode() != null) product.setBarcode(blankToNull(request.getBarcode()));
         product.setCategory(request.getCategory());
         product.setPrice(request.getPrice());
         product.setStock(request.getStock());
         if (request.getDescription() != null) product.setDescription(request.getDescription());
-        if (request.getImageUrl() != null) product.setImageUrl(request.getImageUrl());
+        if (request.getImageUrl() != null) product.setImageUrl(request.getImageUrl().trim());
         return productRepository.save(product);
     }
 

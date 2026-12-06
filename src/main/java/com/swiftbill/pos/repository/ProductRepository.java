@@ -31,8 +31,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     boolean existsBySku(String sku);
 
     @Modifying
-    @Query("UPDATE Product p SET p.active = false WHERE LOWER(p.category) = LOWER(:category) AND p.active = true")
-    int deactivateByCategory(@Param("category") String category);
+    @Query("UPDATE Product p SET p.active = false WHERE p.sku LIKE 'ELEC-%' AND p.active = true")
+    int deactivateLegacySeededElectronics();
 
     List<Product> findAllByActiveTrue();
 }

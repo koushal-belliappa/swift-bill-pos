@@ -44,11 +44,11 @@ public class DataSeeder implements CommandLineRunner {
         log.info("Seeded 4 demo users (1 admin, 3 cashiers).");
     }
 
-    // ── Products (115+ items across 9 categories, no Electronics) ──
+    // ── Products (402 seeded items across 10 categories) ──
     private void seedProducts() {
-        int deactivated = productRepository.deactivateByCategory("Electronics");
+        int deactivated = productRepository.deactivateLegacySeededElectronics();
         if (deactivated > 0) {
-            log.info("Deactivated {} Electronics items from catalog.", deactivated);
+            log.info("Deactivated {} legacy seeded Electronics items from catalog.", deactivated);
         }
 
         int added = 0;
@@ -487,7 +487,7 @@ public class DataSeeder implements CommandLineRunner {
 
         int linkedImages = 0;
         for (Product p : productRepository.findAllByActiveTrue()) {
-            if (p.getSku() != null && (p.getImageUrl() == null || p.getImageUrl().isBlank())) {
+            if (p.getSku() != null && p.getImageUrl() == null) {
                 String relPath = "/images/products/" + p.getSku() + ".jpg";
                 if (new ClassPathResource("static" + relPath).exists()) {
                     p.setImageUrl(relPath);
@@ -521,7 +521,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private void migrateCategory(String sku, String newCategory) {
         productRepository.findBySkuAndActiveTrue(sku).ifPresent(p -> {
-            if (!newCategory.equals(p.getCategory())) {
+            if ("Fruits & Veg".equalsIgnoreCase(p.getCategory())) {
                 p.setCategory(newCategory);
                 productRepository.save(p);
             }

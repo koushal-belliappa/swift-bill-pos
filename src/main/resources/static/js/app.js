@@ -1067,6 +1067,7 @@ async function saveProduct(e) {
   btn.disabled = true; btn.textContent = 'Saving…';
   hideEl('product-form-error');
 
+  const rawImgUrl = document.getElementById('p-image-url')?.value.trim() || '';
   const payload = {
     name:        document.getElementById('p-name').value.trim(),
     category:    document.getElementById('p-category').value.trim(),
@@ -1074,7 +1075,7 @@ async function saveProduct(e) {
     barcode:     document.getElementById('p-barcode').value.trim()   || null,
     price:       parseFloat(document.getElementById('p-price').value),
     stock:       parseInt(document.getElementById('p-stock').value),
-    imageUrl:    document.getElementById('p-image-url')?.value.trim() || null,
+    imageUrl:    State.editProductId ? rawImgUrl : (rawImgUrl || null),
     description: document.getElementById('p-description').value.trim() || null,
   };
 
@@ -1089,6 +1090,7 @@ async function saveProduct(e) {
     closeModal('product-modal');
     loadAdminProducts('');
     loadCategories();
+    loadProducts(State.currentSearch, State.currentFilter);
   } catch (err) {
     showEl('product-form-error');
     setText('product-form-error', err.message);
@@ -1104,6 +1106,7 @@ async function deleteProduct(id) {
     await API.delete('/products/' + id);
     showToast('Product deleted.', 'success');
     loadAdminProducts('');
+    loadProducts(State.currentSearch, State.currentFilter);
   } catch (err) { showToast(err.message, 'error'); }
 }
 

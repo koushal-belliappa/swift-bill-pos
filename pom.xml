@@ -55,6 +55,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- PostgreSQL connector (used automatically on Railway production) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>
