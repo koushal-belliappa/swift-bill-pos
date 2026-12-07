@@ -18,6 +18,7 @@ const State = {
   currentFilter: '',
   currentSearch: '',
   lastOrder:     null,
+  ordersById:    {},
   restockId:     null,
   editProductId: null,
   _searchTimer:  null,
@@ -773,8 +774,112 @@ function buildPayments(total) {
    RECEIPT
 ═══════════════════════════════════════════ */
 function showReceipt(order) {
+  State.lastOrder = order;
   document.getElementById('receipt-content').innerHTML = buildReceiptHTML(order);
+  const waInput = document.getElementById('wa-phone-input');
+  if (waInput) waInput.value = order?.customerPhone || '';
   openModal('receipt-modal');
+}
+
+function normalizeWhatsAppPhone(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
+  else if (digits.length === 10) digits = '91' + digits;
+  return digits.length >= 10 && digits.length <= 15 ? digits : '';
+}
+
+function buildWhatsAppBillText(order) {
+  const payLines = (order.payments || []).map(p =>
+    `${p.method}${p.referenceId ? ' (' + p.referenceId + ')' : ''}: ₹${fmt(p.amount)}`
+  ).join(', ');
+  const cash = (order.payments || []).find(p => p.method === 'CASH');
+  const items = order.items || [];
+  const itemLines = items.slice(0, 25).map((i, idx) =>
+    `${idx + 1}. ${i.productName} × ${i.quantity} = ₹${fmt(i.lineTotal)}`
+  );
+  if (items.length > 25) {
+    itemLines.push(`...and ${items.length - 25} more item(s)`);
+  }
+
+  const lines = [
+    '🧾 *SwiftBill POS — E-Receipt*',
+    '━━━━━━━━━━━━━━━━━━━━━━',
+    `*Invoice:* ${order.invoiceNumber}`,
+    `*Date:* ${formatBillDate(order.createdAt)}`,
+    `*Time:* ${formatBillTime(order.createdAt)}`,
+    `*Cashier:* ${order.cashierName}`,
+    ...(order.customerPhone ? [`*Customer:* ${order.customerPhone}`] : []),
+    '━━━━━━━━━━━━━━━━━━━━━━',
+    '*Items:*',
+    ...itemLines,
+    '━━━━━━━━━━━━━━━━━━━━━━',
+    `Subtotal: ₹${fmt(order.subtotal)}`,
+    ...(order.couponDiscount > 0 ? [`Coupon (${order.couponCode}): -₹${fmt(order.couponDiscount)}`] : []),
+    ...(order.loyaltyDiscount > 0 ? [`Loyalty Discount (5%): -₹${fmt(order.loyaltyDiscount)}`] : []),
+    `CGST (9%): ₹${fmt(order.cgst)}`,
+    `SGST (9%): ₹${fmt(order.sgst)}`,
+    `*TOTAL: ₹${fmt(order.totalAmount)}*`,
+    `Payment: ${payLines}`,
+    ...(cash?.changeDue > 0 ? [`Change Due: ₹${fmt(cash.changeDue)}`] : []),
+    '━━━━━━━━━━━━━━━━━━━━━━',
+    'Thank you for shopping with us! 😊',
+    '_Powered by SwiftBill POS_',
+  ];
+  return lines.join('\n');
+}
+
+function openWhatsAppForOrder(order, rawPhone) {
+  const waPhone = normalizeWhatsAppPhone(rawPhone);
+  if (!waPhone) return false;
+  const text = buildWhatsAppBillText(order);
+  const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener');
+  return true;
+}
+
+function sendWhatsAppReceipt() {
+  const order = State.lastOrder;
+  if (!order) return;
+  const waInput = document.getElementById('wa-phone-input');
+  const rawPhone = (waInput?.value || order.customerPhone || '').trim();
+  const waPhone = normalizeWhatsAppPhone(rawPhone);
+  if (!waPhone) {
+    showToast('Enter a valid customer WhatsApp number (e.g. 9876543210)', 'warning');
+    waInput?.focus();
+    return;
+  }
+
+  const updatedOrder = { ...order, customerPhone: rawPhone };
+  State.lastOrder = updatedOrder;
+  if (rawPhone !== (order.customerPhone || '').trim()) {
+    document.getElementById('receipt-content').innerHTML = buildReceiptHTML(updatedOrder);
+    API.put(`/orders/${order.id}/customer-phone`, { customerPhone: rawPhone })
+      .then(saved => {
+        State.lastOrder = saved;
+        if (State.ordersById) State.ordersById[saved.id] = saved;
+      })
+      .catch(() => {});
+  }
+
+  openWhatsAppForOrder(updatedOrder, rawPhone);
+  showToast(`Opening WhatsApp bill for ${rawPhone}…`, 'success');
+}
+
+function sendHistoryWhatsApp(id) {
+  const order = State.ordersById?.[id];
+  if (!order) {
+    viewOrderReceipt(id);
+    return;
+  }
+  if (normalizeWhatsAppPhone(order.customerPhone)) {
+    openWhatsAppForOrder(order, order.customerPhone);
+    showToast(`Opening WhatsApp bill for ${order.customerPhone}…`, 'success');
+  } else {
+    showReceipt(order);
+    setTimeout(() => document.getElementById('wa-phone-input')?.focus(), 50);
+    showToast('Enter customer WhatsApp number and click Send', 'warning');
+  }
 }
 
 function buildReceiptHTML(order) {
@@ -889,6 +994,7 @@ function renderOrdersTable(orders) {
     wrap.innerHTML = `<p class="text-muted text-center" style="padding:3rem">No orders found.</p>`; return;
   }
 
+  State.ordersById = Object.fromEntries(orders.map(o => [o.id, o]));
   const completed = orders.filter(o => o.status === 'COMPLETED');
   const totalSales = completed.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
   if (summaryBar) {
@@ -921,6 +1027,7 @@ function renderOrdersTable(orders) {
             <td>
               <div class="table-actions">
                 <button class="btn btn-secondary btn-sm" onclick="viewOrderReceipt(${o.id})">🧾 Receipt</button>
+                <button class="btn btn-whatsapp btn-sm" onclick="sendHistoryWhatsApp(${o.id})" title="Send receipt via WhatsApp">💬 WhatsApp</button>
                 ${isAdmin && o.status === 'COMPLETED'
                   ? `<button class="btn btn-danger btn-sm" onclick="refundOrder(${o.id})">↩ Refund</button>` : ''}
               </div>

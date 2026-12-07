@@ -12,7 +12,7 @@
       document.documentElement.setAttribute('data-accent', _a);
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="/css/styles.css?v=12" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
 </head>
 <body>
@@ -269,7 +269,7 @@
       </div>
 
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label for="pay-customer-phone">📱 Customer Phone Number <small class="text-muted">(optional — printed on receipt)</small></label>
+        <label for="pay-customer-phone">📱 Customer WhatsApp / Phone Number <small class="text-muted">(optional — receipt &amp; WhatsApp)</small></label>
         <input type="tel" id="pay-customer-phone" placeholder="e.g. 9876543210" maxlength="20" class="pay-input" />
       </div>
 
@@ -373,6 +373,7 @@
     <div class="modal-header no-print">
       <h3 id="receipt-modal-title">🧾 Invoice</h3>
       <div class="receipt-actions">
+        <button class="btn btn-whatsapp btn-sm" onclick="sendWhatsAppReceipt()">💬 WhatsApp</button>
         <button class="btn btn-secondary btn-sm" onclick="printReceipt()">🖨 Print</button>
         <button class="btn btn-secondary btn-sm" onclick="downloadReceipt()">⬇ Download</button>
         <button class="btn btn-secondary btn-sm" onclick="copyReceipt()">📋 Copy</button>
@@ -381,6 +382,13 @@
     </div>
     <div class="modal-body">
       <div id="receipt-content" class="receipt"></div>
+    </div>
+    <div class="whatsapp-share-bar no-print">
+      <label for="wa-phone-input">💬 Send Receipt via WhatsApp</label>
+      <div class="wa-input-row">
+        <input type="tel" id="wa-phone-input" placeholder="Customer WhatsApp number (e.g. 9876543210)" maxlength="20" class="pay-input wa-phone-field" />
+        <button type="button" class="btn btn-whatsapp" onclick="sendWhatsAppReceipt()">💬 Send on WhatsApp</button>
+      </div>
     </div>
   </div>
 </div>
@@ -521,6 +529,6 @@
 <!-- Toast Notification -->
 <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-<script src="/js/app.js?v=12"></script>
+<script src="/js/app.js?v=13"></script>
 </body>
 </html>

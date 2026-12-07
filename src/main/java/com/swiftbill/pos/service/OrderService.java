@@ -200,6 +200,17 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
+    @Transactional
+    public OrderResponse updateCustomerPhone(Long id, String customerPhone) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> AppException.notFound("Order not found: " + id));
+        String cleanPhone = (customerPhone != null && !customerPhone.isBlank())
+                ? customerPhone.trim()
+                : null;
+        order.setCustomerPhone(cleanPhone);
+        return OrderResponse.from(orderRepository.save(order));
+    }
+
     private synchronized String generateInvoiceNumber() {
         int year = LocalDate.now(ZoneId.of("Asia/Kolkata")).getYear();
         String prefix = "INV-" + year + "-";

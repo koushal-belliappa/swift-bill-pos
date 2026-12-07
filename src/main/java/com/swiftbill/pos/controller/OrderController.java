@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -37,5 +38,11 @@ public class OrderController {
     @PostMapping("/{id}/refund")
     public ResponseEntity<OrderResponse> refundOrder(@PathVariable Long id) {
         return ResponseEntity.ok(orderService.refundOrder(id));
+    }
+
+    @PutMapping("/{id}/customer-phone")
+    public ResponseEntity<OrderResponse> updateCustomerPhone(@PathVariable Long id,
+                                                             @RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(orderService.updateCustomerPhone(id, body.get("customerPhone")));
     }
 }
