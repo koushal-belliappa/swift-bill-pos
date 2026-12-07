@@ -829,11 +829,21 @@ function buildWhatsAppBillText(order) {
   return lines.join('\n');
 }
 
-function openWhatsAppForOrder(order, rawPhone) {
+function buildWhatsAppUrl(order, rawPhone) {
   const waPhone = normalizeWhatsAppPhone(rawPhone);
-  if (!waPhone) return false;
+  if (!waPhone) return '';
   const text = buildWhatsAppBillText(order);
-  const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`;
+  const encodedText = encodeURIComponent(text);
+  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+  return isMobile
+    ? `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodedText}`
+    : `https://web.whatsapp.com/send?phone=${waPhone}&text=${encodedText}`;
+}
+
+function openWhatsAppForOrder(order, rawPhone) {
+  const url = buildWhatsAppUrl(order, rawPhone);
+  if (!url) return false;
+  navigator.clipboard?.writeText(buildWhatsAppBillText(order)).catch(() => {});
   window.open(url, '_blank', 'noopener');
   return true;
 }
@@ -858,12 +868,15 @@ function sendWhatsAppReceipt() {
       .then(saved => {
         State.lastOrder = saved;
         if (State.ordersById) State.ordersById[saved.id] = saved;
+        if (!document.getElementById('tab-history')?.classList.contains('hidden')) {
+          loadOrders(document.getElementById('history-search')?.value.trim() || '');
+        }
       })
       .catch(() => {});
   }
 
   openWhatsAppForOrder(updatedOrder, rawPhone);
-  showToast(`Opening WhatsApp bill for ${rawPhone}…`, 'success');
+  showToast(`Opening WhatsApp Web for ${rawPhone} — press Enter to send!`, 'success');
 }
 
 function sendHistoryWhatsApp(id) {
@@ -874,7 +887,7 @@ function sendHistoryWhatsApp(id) {
   }
   if (normalizeWhatsAppPhone(order.customerPhone)) {
     openWhatsAppForOrder(order, order.customerPhone);
-    showToast(`Opening WhatsApp bill for ${order.customerPhone}…`, 'success');
+    showToast(`Opening WhatsApp Web for ${order.customerPhone} — press Enter to send!`, 'success');
   } else {
     showReceipt(order);
     setTimeout(() => document.getElementById('wa-phone-input')?.focus(), 50);
